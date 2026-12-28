@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none';"><script>window.errorsDemo=[];window.addEventListener("error",e=>errorsDemo.push(e.message));window.addEventListener("load",()=>window.readyStateDemo="READY")</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>平粮机器人 · 三维视觉与粮面分析</title>
+<style>
+*{box-sizing:border-box}body{--accent:#007d70;--ink:#153243;--muted:#597285;--edge:#d9e4e8;--gap:16px;margin:0;background:#edf3f5;color:var(--ink);font:14px/1.5 "Segoe UI","Microsoft YaHei UI",sans-serif;font-variant-numeric:tabular-nums;min-width:860px;height:100vh;min-height:610px;display:flex;flex-direction:column}h1,h2,p{margin:0}h1{font-size:20px;letter-spacing:.4px}h2{font-size:16px;font-weight:650}small,p,label{font-size:13px;color:var(--muted)}button,select,input{font:inherit;color:inherit;accent-color:var(--accent);cursor:pointer}button,select{background:white;border:1px solid #cadadf;border-radius:6px;padding:7px 13px;font-size:13px}button:hover,select:hover{background:#e7f6f3;border-color:#69b5a9}button:active{transform:translateY(1px)}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #21bfac;outline-offset:2px}.primary{background:var(--accent);color:white;border-color:var(--accent)}.primary:hover{background:#006358}svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}header,button,.row,.between,footer{display:flex;align-items:center;gap:8px}header,footer{padding:0 22px;background:white;flex:none}header{height:68px;border-bottom:1px solid var(--edge);gap:12px}header>svg{width:36px;height:36px;color:var(--accent)}.grow{flex:1}.pill{color:#057868;background:#dff4ef;font-size:12px;border-radius:4px;padding:4px 8px}.sim{background:#fff1d7;color:#8e5605}.between{justify-content:space-between}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(324px,26vw,408px);grid-template-rows:minmax(0,1fr) 22%;padding:var(--gap);gap:var(--gap)}section,aside{border-radius:11px;background:white;border:1px solid var(--edge);display:flex;flex-direction:column;min-height:0;overflow:hidden}.stage{background:radial-gradient(ellipse at 51% 50%,#22475a,#0e2536 80%);color:#e5f7fc;position:relative;border-color:#132e3c}.stage .top{padding:15px 18px 0;z-index:1}.stage button{background:#1e3c50;color:#d7e8f0;border:1px solid #3a586b;padding:6px 11px}.stage button:hover{background:#315569}.stage button[aria-pressed=true]{background:#086f6c;border-color:#39b4ab;color:#fff}.modes{gap:0}.modes button:not(:last-child){border-radius:0;border-right:0}.modes button:first-child{border-radius:6px 0 0 6px}.modes button:last-child{border-radius:0 6px 6px 0}.stage small{color:#b1cbd6;font-size:12px}.stage .bottom{padding:0 18px 15px;z-index:1;pointer-events:none}.scale{background:linear-gradient(90deg,#448bff,#22c5e5,#2ad3a4,#b3e477,#ffcf56,#ff7556);height:7px;width:clamp(90px,11vw,192px);border-radius:2px}.plot{position:relative;flex:1;min-height:0}canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}#view{cursor:grab}#view:active{cursor:grabbing}.strip{padding:12px 18px 8px}.strip h2{font-size:15px}.strip label{white-space:nowrap}.strip input{width:clamp(105px,15vw,280px)}.strip b{font:14px Consolas,monospace;color:var(--accent)}.dash{border-bottom:2px dashed #058e80;width:19px}
+aside{grid-column:2;grid-row:1 / 3;overflow:auto;scrollbar-width:thin}article{padding:18px 20px;display:flex;flex-direction:column;gap:14px;flex:auto;justify-content:space-around}article+article{border-top:1px solid var(--edge)}aside svg,.link{color:var(--accent)}.link{border:none;padding:3px 5px}select{min-width:0;max-width:100%}#source{width:100%;font-weight:600}.stats{display:grid;grid-template-columns:1fr 1fr;gap:14px 8px}.stats small{display:block}.stats b{font:600 26px/1.4 "Segoe UI",sans-serif}.stats div{color:var(--muted);font-size:12px}.stats b{color:var(--ink)}#flat{color:var(--accent)}.muted{font-size:12px;color:var(--muted)}.slider{display:grid;grid-template-columns:84px 1fr 53px;gap:8px;align-items:center}.slider input{width:100%}.slider output{text-align:right;color:var(--ink);font-weight:600}input[type=range]{min-width:0;margin:0;height:19px}.bar{background:#2d8cd4;border-radius:4px;overflow:hidden;display:flex;height:8px;margin:9px 0}.bar i:first-child{background:#f18150}.bar i:last-child{background:#10af95}.key{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.note{background:#edf6f5;padding:10px 12px;border-radius:6px;color:#355f63;font-size:12px;line-height:1.75}footer{height:34px;border-top:1px solid var(--edge);color:var(--muted);gap:18px;font-size:12px;white-space:nowrap}footer b{color:#126b65;font-weight:600}dialog{max-width:550px;border:none;color:var(--ink);padding:24px;border-radius:12px}dialog::backdrop{background:#0d243977}dialog p{margin:12px 0;font-size:14px;line-height:1.75}#toast{position:fixed;left:50%;bottom:46px;transform:translateX(-50%);color:white;background:#162f42;padding:11px 20px;border-radius:6px;box-shadow:0 4px 16px #10263938;z-index:5}
+@media(max-height:800px),(max-width:1180px){body{--gap:12px}header{height:56px;padding:0 16px}article{padding:13px 16px;gap:10px}.stats{gap:10px}.stats b{font-size:23px}.note{padding:7px 10px}.strip{padding:8px 14px 4px}.stage .top{padding:12px 14px 0}.stage .bottom{padding:0 14px 12px}footer{height:30px}.stage button{padding:5px 9px}}
+@media(max-height:700px){article{gap:7px;padding:10px 14px}.stats{gap:5px}.stats b{font-size:21px}.note{padding:5px 9px}.bar{margin:6px 0}header{height:50px}select{padding:5px 9px}body{--gap:9px}}
+@media(max-width:1050px){.extra{display:none}header{gap:7px}h1{font-size:17px}.stage .bottom{gap:2px}.stage small{font-size:11px}}
+@media(max-width:920px){
+body{min-width:0;height:auto;overflow:auto;--gap:10px}header{height:auto;padding:10px;flex-wrap:wrap;justify-content:space-between}header>svg,header .grow,footer,#hint{display:none}header h1{width:56%;font-size:16px}header button{flex:1;white-space:nowrap;font-size:12px;padding-inline:6px}main{display:flex;flex-direction:column}.stage{height:390px}.strip{height:180px}.stage .top{padding:10px 8px 0;flex-wrap:wrap}.stage button{padding:5px 7px;font-size:12px;white-space:nowrap}#reset svg{display:none}.stage .bottom{justify-content:center}.strip .between{flex-wrap:wrap;gap:5px}.strip h2{font-size:14px}#slice{max-width:95px}aside{overflow:visible}dialog{width:94%;max-height:90vh;overflow:auto}#origin{max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stage .modes{gap:3px}.plot canvas{touch-action:none}
+}
+</style></head>
+<body>
+<header>
+<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M3 12V4h8m14 0h8v8m0 12v8h-8m-14 0H3v-8M6 15l12-7 12 7-12 7zM6 20l12 7 12-7" stroke-width="2.4"/><path fill="currentColor" stroke="none" d="M12 15l6-3.5 6 3.5-6 3.5z"/></svg>
+<h1>三维视觉与粮面分析</h1><span class="pill sim" id="origin">模拟数据</span><div class="grow"></div>
+<button id="help" class="link">使用说明</button>
+<button id="load"><svg viewBox="0 0 24 24"><path d="M4 15v5h16v-5M12 16V3m-5 5 5-5 5 5"/></svg>导入点云</button>
+<input type="file" accept=".csv,.xyz,.txt" id="file" hidden>
+<button id="save" class="primary"><svg viewBox="0 0 24 24"><path d="M4 15v5h16v-5M12 3v13m-5-5 5 5 5-5"/></svg>导出分析</button>
+</header>
+<main>
+<section class="stage">
+<div class="between top">
+<div class="row modes"><button data-mode="cloud" aria-pressed="true">三维点云</button><button data-mode="mesh">粮面曲面</button><button data-mode="map">高度热图</button></div>
+<div class="row"><small class="extra" id="magnify"></small><button id="reset"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 1.5 6"/></svg>视角复位</button></div>
+</div>
+<div class="plot"><canvas id="view" aria-label="粮面可视化，拖动旋转，点击选择横截面"></canvas></div>
+<div class="between bottom"><small id="hint">拖动旋转 · 滚轮缩放 · 点击选取剖面</small><div class="row"><small>高度</small><small id="low"></small><div class="scale"></div><small id="high"></small></div></div>
+</section>
+<section class="strip"><div class="between"><div class="row"><h2>横向剖面</h2><b id="position"></b></div><div class="row extra"><span class="dash"></span><small>全局均高</small></div><div class="row"><label for="slice">切换剖面</label><input type="range" id="slice" min="0" value="0"></div></div>
+<div class="plot"><canvas id="profile" aria-label="X 方向粮面高度曲线，单位米"></canvas></div></section>
+<aside>
+<article>
+<div class="between"><h2 class="row"><svg viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zm0 5 10 5 10-5M2 17l10 5 10-5"/></svg>点云数据</h2><span class="muted" id="count"></span></div>
+<select id="source" aria-label="数据来源"><option>模拟 · 多峰堆积</option><option>模拟 · 中央粮堆</option><option>模拟 · 边缘塌陷</option><option>模拟 · 平粮完成</option></select>
+<div class="between muted"><span id="extent"></span><span id="coverage"></span></div>
+</article>
+<article>
+<div class="between"><h2 class="row"><svg viewBox="0 0 24 24"><path d="M3 6h6m4 0h8M3 12h12m4 0h2M3 18h3m4 0h11"/><circle cx="11" cy="6" r="2"/><circle cx="17" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg>处理参数</h2><button id="defaults" class="link">恢复默认</button></div>
+<label class="between">网格采样<select id="sample"><option value="192">精细 · 长边 192 格</option><option value="96">标准 · 长边 96 格</option><option value="48">粗略 · 长边 48 格</option></select></label>
+<label class="between">邻域滤波<select id="filter"><option value="0">关闭</option><option value="1" selected>3 × 3 均值</option><option value="2">5 × 5 均值</option></select></label>
+<label class="slider">高度容差<input id="tolerance" type="range" min="1" max="50" value="10"><output id="tol"></output></label>
+</article>
+<article>
+<div class="between"><h2 class="row"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M8 16v-6m5 6V5m5 11v-4"/></svg>分析结果</h2><span class="muted" id="cells"></span></div>
+<div class="stats">
+<div><small>平整度达标率</small><b id="flat"></b> %</div><div><small>最大高低差</small><b id="delta"></b> cm</div>
+<div><small>平均高度</small><b id="mean"></b> m</div><div><small>覆盖区估算体积</small><b id="volume"></b> m³</div>
+</div>
+<div><div class="bar"><i id="over"></i><i id="okay"></i></div><div class="between muted" id="legend"></div></div>
+<p class="note" id="summary"></p>
+</article>
+</aside>
+</main>
+<footer><b>离线分析</b><span id="grid"></span><span id="cursor"></span><div class="grow"></div><span class="extra">坐标单位 m　·　零高程为基准面</span></footer>
+<dialog id="guide"><h2>使用说明</h2>
+<p><strong>导入点云</strong>　选择 UTF-8 编码的 XYZ、TXT 或 CSV 文件，每行前三列为 X、Y、Z，单位米，Z 表示至基准面的高度。用空格、逗号或制表符分隔，可带 X,Y,Z 表头或 # 注释。限 16 MB、50 万点。</p>
+<p><strong>查看粮面</strong>　拖动旋转，滚轮缩放，双击复位。单击点云或拖动下方滑块可改变横向剖面。三维图的高度按标注倍数放大，热图为正上方视角。色标随当前高度范围调整。</p>
+<p><strong>计算方法</strong>　按 XY 外接矩形均匀分格，每格取点的平均高度。规则点阵会自动限制分格数。均值滤波只使用有效邻格，不填补缺测区。平整度达标率为与全局均高之差在设定容差内的有效格占比。</p>
+<p><strong>体积估计</strong>　各有效格高度乘格面积后求和。存在负高度时不估算体积。稀疏或不规则点云的覆盖率和体积受采样设置影响，结果仅供参考。导出 CSV 含统计量、参数及有效格中心坐标。</p>
+<div class="between"><small>模拟场景为离线生成，不连接硬件。</small><button class="primary" id="close">知道了</button></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), put=(id,t)=>$(id).textContent=t;
+const fmt=(n,d=2)=>n.toFixed(d),clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
+let raw,imported,model,mode='cloud',angle=.42,pitch=.43,zoom=1,drag,projected,notice,frame;
+function toast(msg){clearTimeout(notice);put('toast',msg);$('toast').hidden=false;notice=setTimeout(()=>$('toast').hidden=true,4800)}
+function terrain(kind){
+ const points=[];let seed=493;
+ for(let j=0;j<=120;j++)for(let i=0;i<=192;i++){
+  const x=i/12,y=j/12;
+  const hill=(a,b,r,s)=>Math.exp(-(((x-a)/r)**2+((y-b)/s)**2));
+  seed=seed*16807%2147483647;
+  const noise=(seed/2147483647-.5)*.052;
+  const z=[1.45*hill(5,6,2.7,2.4)+.96*hill(11.5,4.2,2.5,2.8)-.55*hill(8.7,2,2.5,1.8)+.1*Math.sin(x*1.6+y),
+  2.1*hill(8,5,3.8,3.4),-.98*hill(13,1,3.3,2.4)+.32*hill(4,6,3.6,5),.022*Math.cos(x*1.5)*Math.sin(y*2)][kind];
+  points.push([x,y,3.1+z+noise]);
+ }
+ return {points,name:$('source').options[kind].text};
+}
+function parseXYZ(text,name){
+ const points=[];let bad=0;
+ for(const line of text.split(/\r\n?|\n/)){
+  const s=line.trim();if(!s||s.startsWith('#'))continue;
+  const v=s.split(/\s*[,;，]\s*|\s+/).slice(0,3).map(t=>t.replace(/^"|"$/g,''));
+  if(!points.length&&v.join('').toLowerCase()==='xyz')continue;
+  if(v.length!==3||v.some(t=>!t||!Number.isFinite(+t)||Math.abs(+t)>1e7)){bad++;continue}
+  points.push(v.map(Number));
+  if(points.length>500000)throw Error('超过 50 万点，请先分割文件。');
+ }
+ if(points.length<3)throw Error('有效点不足。每行需包含 X、Y、Z 三个以米为单位的数字。');
+ return {points,name,bad};
+}
+function analyze(data,limit,r){
+ let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity,negative=false;
+ const xs=new Set,ys=new Set;
+ for(const [x,y,z] of data.points){
+  x0=Math.min(x,x0);x1=Math.max(x,x1);y0=Math.min(y,y0);y1=Math.max(y,y1);negative||=z<0;
+  if(xs.size<limit)xs.add(x);if(ys.size<limit)ys.add(y);
+ }
+ const w=x1-x0,h=y1-y0,len=Math.max(w,h);
+ if(Math.min(w,h)<1e-6)throw Error('点云须在 X、Y 两个方向均有跨度，请检查坐标顺序。');
+ const nx=clamp(Math.round(w/len*limit),2,xs.size),ny=clamp(Math.round(h/len*limit),2,ys.size);
+ const dx=w/nx,dy=h/ny,N=nx*ny,A=new Float64Array(N),counts=new Uint32Array(N);
+ for(const [x,y,z] of data.points){
+  const k=Math.min(ny-1,Math.floor((y-y0)/dy))*nx+Math.min(nx-1,Math.floor((x-x0)/dx));
+  A[k]+=z;counts[k]++;
+ }
+ for(let k=0;k<N;k++)A[k]/=counts[k];
+ const cells=[],at=Array(N).fill(null);
+ let min=Infinity,max=-Infinity,sum=0;
+ for(let k=0;k<N;k++){
+  if(!counts[k])continue;
+  const i=k%nx,j=Math.floor(k/nx);let v=0,n=0;
+  for(let b=Math.max(0,j-r);b<=Math.min(ny-1,j+r);b++)
+   for(let a=Math.max(0,i-r);a<=Math.min(nx-1,i+r);a++){
+    if(counts[b*nx+a]){v+=A[b*nx+a];n++}
+   }
+  const z=v/n;
+  min=Math.min(min,z);max=Math.max(max,z);sum+=z;
+  cells.push(at[k]={i,j,k,x:x0+(i+.5)*dx,y:y0+(j+.5)*dy,z});
+ }
+ return {x0,y0,w,h,len,nx,ny,dx,dy,N,cells,at,min,max,mean:sum/cells.length,volume:negative?null:sum*dx*dy};
+}
+function stats(){
+ const {cells,min,max,mean,volume,N}=model,t=+$('tolerance').value/100;
+ let hi=0,lo=0;for(const c of cells){if(c.z>mean+t+1e-10)hi++;if(c.z<mean-t-1e-10)lo++}
+ const pct=n=>100*n/cells.length,ok=cells.length-hi-lo;
+ put('tol','±'+Math.round(t*100)+' cm');put('flat',fmt(pct(ok),1));put('delta',fmt((max-min)*100,1));
+ put('mean',fmt(mean,3));put('volume',volume===null?'—':fmt(volume,2));
+ $('over').style.width=pct(hi)+'%';$('okay').style.width=pct(ok)+'%';
+ $('legend').innerHTML=['偏高','达标','偏低'].map((v,i)=>'<span><i class="key" style="background:'+['#f18150','#10af95','#2d8cd4'][i]+'"></i>'+v+' '+fmt(pct([hi,ok,lo][i]),1)+'%</span>').join('');
+ put('summary','达标范围 '+fmt(mean-t,3)+' ~ '+fmt(mean+t,3)+' m。'+(volume===null?'存在负高程，请检查基准面基准。':cells.length<N?'缺测区已排除，体积仅计有效网格。':'以全局均高为基准，体积按网格积分估算。'));
+}
+function refresh(data=raw,reset=false){
+ const next=analyze(data,+$('sample').value,+$('filter').value);
+ const f=reset ? .5 : (+$('slice').value+.5)/model.ny;
+ model=next;raw=data;
+ const {nx,ny,w,h,min,max,cells,N}=model;
+ $('slice').max=ny-1;$('slice').value=Math.floor(f*ny);
+ put('count',raw.points.length.toLocaleString('en-US')+' 个原始点');
+ put('extent',fmt(w)+' × '+fmt(h)+' m');put('coverage','覆盖率 '+fmt(cells.length/N*100,1)+'%');
+ put('cells',cells.length.toLocaleString('en-US')+' 个有效格');put('grid','网格 '+nx+' × '+ny);
+ put('low',fmt(min,3)+' m');put('high',fmt(max,3)+' m');
+ put('origin',raw===imported?'本地文件':'模拟数据');$('origin').classList.toggle('sim',raw!==imported);
+ put('cursor','移动指针查看坐标');stats();if(reset)home();else draw();
+}
+const stops=['448bff','22c5e5','2ad3a4','b3e477','ffcf56','ff7556'].map(s=>s.match(/../g).map(v=>parseInt(v,16)));
+const colors=Array.from({length:256},(_,i)=>{
+ const t=i/51,a=Math.min(4,Math.floor(t));
+ return 'rgb('+stops[a].map((v,j)=>Math.round(v+(stops[a+1][j]-v)*(t-a))).join(',')+')';
+});
+function canvas(id){
+ const c=$(id),W=c.clientWidth,H=c.clientHeight,dpr=Math.min(2,window.devicePixelRatio);
+ if(c.width!==Math.round(W*dpr)||c.height!==Math.round(H*dpr)){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)}
+ const ctx=c.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+ ctx.font='12px Consolas, Microsoft YaHei UI';ctx.textBaseline='middle';ctx.textAlign='center';
+ return [ctx,W,H];
+}
+function draw(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;render();profile()})}
+function home(){angle=.42;pitch=.43;zoom=1;draw()}
+function render(){
+ const [g,W,H]=canvas('view'),{cells,at,min,max,len,w,h,x0,y0,nx,ny,dx,dy}=model;
+ const map=mode==='map',a=map?0:angle,b=map?Math.PI/2:pitch;
+ const cos=Math.cos(a),sin=Math.sin(a),sb=Math.sin(b),cb=Math.cos(b);
+ const span=max-min,gain=Math.min(5,.20*len/(span||1e-9)),pad=map?0:.048*len;
+ const scale=Math.min((W-76)/(w*Math.abs(cos)+h*Math.abs(sin)),(H-52)/((w*Math.abs(sin)+h*Math.abs(cos))*sb+(span*gain+pad)*cb))*zoom;
+ put('magnify',map?'俯视 · 上方 +Y':'高度 ×'+fmt(gain,2));
+ put('hint',map?'滚轮缩放 · 点击选取剖面':'拖动旋转 · 滚轮缩放 · 点击选取剖面');
+ function P(x,y,z){
+  const u=x-w/2,v=y-h/2;
+  return [W/2+scale*(u*cos+v*sin),H/2+scale*((u*sin-v*cos)*sb-(z-(span*gain-pad)/2)*cb)];
+ }
+ const base=(x,y)=>P(x,y,-pad);
+ function line(p,q,col,width=1){
+  g.strokeStyle=col;g.lineWidth=width;g.beginPath();g.moveTo(...p);g.lineTo(...q);g.stroke();
+ }
+ for(let i=0;i<=16;i++)line(base(w*i/16,0),base(w*i/16,h),'#6398af50');
+ for(let i=0;i<=10;i++)line(base(0,h*i/10),base(w,h*i/10),'#6398af50');
+ if(!map)for(const x of [0,w])for(const y of [0,h]){
+  line(base(x,y),P(x,y,span*gain),'#638ca684');
+  for(let k=0;k<=5;k++){
+   const point=P(x,y,span*gain*k/5);
+   line(point,[point[0]+4,point[1]],'#90b3be');
+  }
+ }
+ projected=cells.map(c=>{
+  const [x,y]=P(c.x-x0,c.y-y0,(c.z-min)*gain);
+  c.sx=x;c.sy=y;c.depth=(c.x-x0)*sin-(c.y-y0)*cos;
+  c.col=colors[span<1e-10?128:Math.round(255*(c.z-min)/span)];return c;
+ });
+ if(map){
+  const rw=dx*scale,rh=dy*scale;
+  for(const c of cells){g.fillStyle=c.col;g.fillRect(c.sx-rw/2,c.sy-rh/2,rw+.45,rh+.45)}
+ }else{
+  projected.sort((u,v)=>u.depth-v.depth);
+  const cloud=mode==='cloud',sz=clamp(Math.min(dx,dy)*scale*.53,1.4,4.2);
+  if(!cloud){
+   g.lineWidth=.65;
+   for(const c of projected){
+    const u=at[c.k+1],v=at[c.k+nx+1],r=at[c.k+nx];
+    if(c.i===nx-1||!u||!v||!r){g.fillStyle=c.col;g.fillRect(c.sx-1,c.sy-1,2,2);continue}
+    g.beginPath();g.moveTo(c.sx,c.sy);g.lineTo(u.sx,u.sy);g.lineTo(v.sx,v.sy);g.lineTo(r.sx,r.sy);g.closePath();
+    g.fillStyle=c.col;g.fill();g.strokeStyle=c.i%6===0&&c.j%6===0?'#15364750':c.col;g.stroke();
+   }
+  }else{
+   for(const c of projected){g.fillStyle=c.col;g.fillRect(c.sx-sz/2,c.sy-sz/2,sz,sz)}
+  }
+ }
+ const j=+$('slice').value;
+ let last;
+ for(let i=0;i<nx;i++){
+  const c=at[j*nx+i];
+  if(c){
+   if(last)line([last.sx,last.sy],[c.sx,c.sy],'#ffffff',2);
+   g.fillStyle='white';g.fillRect(c.sx-1,c.sy-1,2,2);
+  }
+  last=c;
+ }
+ function label(text,x,y){
+  g.fillStyle='#0e2636e0';const tw=g.measureText(text).width+14;
+  g.fillRect(x-tw/2,y-10,tw,20);g.fillStyle='#d9ecf3';g.fillText(text,x,y);
+ }
+ let p=base(w/2,cos>=0?0:h);label('X  '+fmt(w)+' m',p[0],p[1]+15);
+ p=base(sin>=0?0:w,h/2);label('Y  '+fmt(h)+' m',p[0]-38,p[1]);
+ if(span>1e-8){
+  const peak=cells.find(c=>c.z===max),xx=peak.sx,yy=peak.sy;
+  line([xx,yy],[xx,yy-25],'#fff');g.fillStyle='#fff';g.beginPath();g.arc(xx,yy,3.5,0,Math.PI*2);g.fill();
+  label('峰值 '+fmt(max,3)+' m',xx,Math.max(12,yy-34));
+ }
+}
+function profile(){
+ const [g,W,H]=canvas('profile'),{min,max,mean,nx,at,dy,y0,w,x0}=model,j=+$('slice').value;
+ const span=Math.max(.02,max-min),mid=(min+max)/2,Y=z=>H/2-5-(z-mid)/span*(H-34),X=i=>55+(W-90)*i/nx;
+ put('position','Y = '+fmt(y0+(j+.5)*dy)+' m');
+ for(const z of [mid-span/2,mid+span/2,mean]){
+  g.strokeStyle=z===mean?'#17998b':'#dce6ea';g.setLineDash(z===mean?[5,4]:[]);g.beginPath();g.moveTo(X(0),Y(z));g.lineTo(X(nx),Y(z));g.stroke();
+  if(z!==mean){g.fillStyle='#597285';g.fillText(fmt(z,3),23,Y(z))}
+ }
+ g.setLineDash([]);g.fillStyle='#597285';
+ for(let i=0;i<=4;i++)g.fillText(fmt(x0+w*i/4,1)+' m',X(i*nx/4),H-7);
+ g.lineWidth=2;g.strokeStyle='#087d75';g.fillStyle='#087d75';g.beginPath();
+ let last=false,seen=false;
+ for(let i=0;i<nx;i++){
+  const c=at[j*nx+i];if(!c){last=false;continue}
+  const x=X(i+.5),y=Y(c.z);if(last)g.lineTo(x,y);else g.moveTo(x,y);g.fillRect(x-1,y-1,2,2);last=true;seen=true;
+ }
+ g.stroke();if(!seen)g.fillText('此剖面无有效数据',W/2,H/2);
+}
+const view=$('view');
+function nearest(e){
+ if(mode==='map'&&projected?.length){
+  const {nx,ny,at,w,h,dx,dy}=model,scale=Math.min((view.clientWidth-76)/w,(view.clientHeight-52)/h)*zoom;
+  const i=Math.floor(((e.offsetX-view.clientWidth/2)/scale+w/2)/dx),j=Math.floor(((view.clientHeight/2-e.offsetY)/scale+h/2)/dy);
+  return i>=0&&i<nx&&j>=0&&j<ny?at[j*nx+i]:null;
+ }
+ let picked,best=225;
+ for(const c of projected){
+  const d=(e.offsetX-c.sx)**2+(e.offsetY-c.sy)**2;
+  if(d<=best){picked=c;best=d}
+ }
+ return picked;
+}
+view.onpointerdown=e=>{view.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,a:angle,b:pitch}};
+view.onpointermove=e=>{
+ if(drag&&mode!=='map'){
+  angle=drag.a+(e.clientX-drag.x)*.008;pitch=clamp(drag.b+(e.clientY-drag.y)*.006,.12,1.5);draw();return;
+ }
+ const c=nearest(e);put('cursor',c?'X '+fmt(c.x,3)+'　Y '+fmt(c.y,3)+'　Z '+fmt(c.z,3)+' m':'移动指针查看坐标');
+};
+view.onpointerup=e=>{
+ if(drag&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4){
+  const c=nearest(e);if(c){$('slice').value=c.j;draw()}
+ }
+ drag=null;
+};
+view.onlostpointercapture=()=>drag=null;
+view.ondblclick=home;view.onwheel=e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.5,4);draw()};
+for(const btn of document.querySelectorAll('[data-mode]'))btn.onclick=()=>{
+ mode=btn.dataset.mode;
+ for(const el of document.querySelectorAll('[data-mode]'))el.setAttribute('aria-pressed',String(btn===el));zoom=1;draw();
+};
+$('reset').onclick=home;$('slice').oninput=draw;$('tolerance').oninput=stats;
+$('sample').onchange=$('filter').onchange=()=>refresh();
+$('defaults').onclick=()=>{$('filter').value=1;$('sample').value=192;$('tolerance').value=10;refresh()};
+$('source').onchange=()=>{const k=$('source').selectedIndex;refresh(k===4?imported:terrain(k),true)};
+$('load').onclick=()=>$('file').click();
+$('file').onchange=async()=>{
+ const f=$('file').files[0];if(!f)return;$('file').value='';
+ try{
+  if(f.size>16*1024*1024)throw Error('文件超过 16 MB，请先分割文件。');
+  const data=parseXYZ(await f.text(),f.name);
+  analyze(data,48,0);
+  imported=data;$('source').options[4]=new Option('本地 · '+f.name);$('source').selectedIndex=4;
+  refresh(data,true);toast('已导入 '+data.points.length+' 个点'+(data.bad?'，跳过 '+data.bad+' 行无效数据':''));
+ }catch(e){toast('导入失败。'+e.message)}
+};
+$('help').onclick=()=>$('guide').showModal();$('close').onclick=()=>$('guide').close();
+$('save').onclick=()=>{
+ const m=model,t=+$('tolerance').value;
+ const rows=['数据来源,"'+(raw===imported?'本地 · ':'')+raw.name.replaceAll('"','""')+'"','原始点数,'+raw.points.length,'跳过行数,'+(raw.bad||0),'采样网格,'+m.nx+'×'+m.ny,'滤波,'+$('filter').selectedOptions[0].text,'覆盖率(%),'+fmt(m.cells.length/m.N*100,3),'容差(cm),'+t,'达标率(%),'+$('flat').textContent,'最大高低差(cm),'+fmt((m.max-m.min)*100,3),'均高(m),'+fmt(m.mean,6),'最高(m),'+fmt(m.max,6),'最低(m),'+fmt(m.min,6),'覆盖区估算体积(m³),'+(m.volume===null?'存在负高程':fmt(m.volume,6)),'','X(m),Y(m),Z(m),偏差(cm),分类'];
+ for(const c of m.cells){
+  const d=(c.z-m.mean)*100;
+  rows.push([fmt(c.x,6),fmt(c.y,6),fmt(c.z,6),fmt(d,3),Math.abs(d)<=t+1e-8?'达标':d>0?'偏高':'偏低'].join(','));
+ }
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='粮面分析_'+Date.now()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+};
+refresh(terrain(0),true);new ResizeObserver(draw).observe(view);window.readyStateDemo='READY';
+</script></body></html>
+

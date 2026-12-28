@@ -1,0 +1,73 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#102d31"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:"><title>平粮随行</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font:14px system-ui,"Microsoft YaHei",sans-serif;background:#eaf0ee;color:#163334;--green:#007865;--soft:#687d7b;font-variant-numeric:tabular-nums;overscroll-behavior:none}
+#app{max-width:580px;margin:auto;min-height:100vh;background:#f2f6f5;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+button,input{font:inherit;accent-color:#00816f}button{cursor:pointer;border:0;border-radius:12px;font-weight:600;color:#006858;background:#e0f2ed;min-height:44px;padding:0 16px;touch-action:manipulation}
+header,nav,.flex,.spread,.row{display:flex;align-items:center;gap:10px}.spread,header,.row{justify-content:space-between}header{background:#102d31;color:white;padding:calc(14px + env(safe-area-inset-top)) 18px 14px;font-size:18px;font-weight:700}header .mark{width:29px;height:29px;color:#58e1bf}.pill{font-size:11px;letter-spacing:.5px;padding:5px 8px;border-radius:6px;line-height:1.1;background:#fff2d2;color:#915405;font-weight:600}.stop{color:#fff;background:#c9343d;min-height:40px;padding:0 12px;font-size:13px}.hero{background:#102d31;color:white;padding:12px 19px 25px;border-radius:0 0 24px 24px}.hero small{color:#add2cc}.hero h1{margin:5px 0 14px;font-size:24px;letter-spacing:.4px}.hero b{color:#6ff1c4;font-size:34px}.hero b i{font-style:normal;font-size:21px}.track{height:6px;overflow:hidden;background:#355053;border-radius:6px;margin-bottom:10px}.track div{height:100%;background:#5ae4b9;border-radius:6px}h2{font-size:16px;margin:0}small,em,p{font-size:12px;font-style:normal;color:var(--soft)}p{line-height:1.6;margin:10px 0 0}.panel{background:white;border:1px solid #dfe9e5;border-radius:17px;padding:16px;margin:12px 14px}.primary{background:#007e6d;color:white}.wide,.flex button{flex:1}#map{display:block;width:100%;height:clamp(148px,23vh,238px);border-radius:11px;margin:14px 0 9px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 8px}.grid div{display:grid;gap:4px}.grid strong{font-size:21px;font-weight:650}.grid em{margin-left:3px;font-size:11px}.row{padding:14px 0;border-bottom:1px solid #e8f0ed}.row:last-child{border:none;padding-bottom:0}.row span{color:#506964}.row b{font-weight:600}.play{margin-top:15px}nav{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,580px);background:#fff;padding:9px 8px calc(8px + env(safe-area-inset-bottom));border-top:1px solid #dce6e3;gap:2px;z-index:5}nav button{padding:5px 0;flex:1;display:grid;justify-items:center;gap:4px;background:none;color:#59706e;font-size:12px}nav button.on{color:#007864;background:#e6f5f0}svg{width:22px;height:22px;display:block}.caption{margin:20px 18px 11px;font-size:22px}.pad{position:relative;margin:18px auto 8px;width:min(240px,58vw);aspect-ratio:1;background:radial-gradient(circle,#1f5255,#13353d);border-radius:50%;color:white;touch-action:none;user-select:none;box-shadow:0 0 0 6px #e5efed}.pad span{position:absolute;transform:translate(-50%,-50%);font-size:12px;color:#b2d7d3}.knob{width:33%;height:33%;background:#48d7af;border:6px solid #80eed5;border-radius:50%;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);box-shadow:0 8px 18px #001a2266}.warning{background:#ffede9;color:#ab2428;padding:12px 18px;font-weight:600}.tab{color:#007d6c;font-size:12px;font-weight:600;background:#e5f7f3;padding:5px 9px;border-radius:8px}.entry{display:grid;grid-template-columns:65px 1fr;gap:8px;padding:14px 0;border-bottom:1px solid #eaf0ec}.entry:last-child{border:0}.entry small{font-family:monospace}#plot{width:100%;height:140px;display:block;margin-top:12px}.red{color:#d13839!important}.pad:before,.pad:after{content:'';position:absolute;background:#80c3bb3b}.pad:before{top:50%;left:20%;width:60%;height:1px}.pad:after{left:50%;top:20%;height:60%;width:1px}button:active{filter:brightness(.92)}@media(max-width:350px){header{padding:11px}.panel{margin:9px;padding:12px}.grid strong{font-size:18px}}
+</style></head><body><div id="app"><header><div class="flex"><svg class="mark" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M2 9 16 2 30 9 16 16Z M2 16 16 23 30 16 M2 23 16 30 30 23"/></svg>平粮随行<span class="pill">离线演示</span></div><button class="stop" id="stop">模拟急停</button></header><main></main><nav></nav></div>
+<script>
+const $=s=>document.querySelector(s),names=['总览','遥控','数据','事件'],icons=['M3 3h7v8H3z M14 3h7v4h-7z M3 15h7v6H3z M14 11h7v10h-7z','M7 6h10q3 0 4 5l1 7q-1 4-6-2H8q-5 6-6 2l1-7q1-5 4-5 M6 11h4 M8 9v4 M15 12h1 M18 10h1','M2 12h5l3-8 4 16 3-8h5','M5 3h14v18H5z M9 8h6 M9 12h6 M9 16h4'];
+let page=0,trip=false,auto=true,progress=.432,t=0,x=.5,y=.5,angle=0,f=0,r=0,limit=.4,pointer=null,last=performance.now(),events=[],distance=70,route=[],logs=[],timer=0;
+for(let i=0;i<8;i++)for(let k=0;k<2;k++)route.push([.07+.86*((i+k)%2),.09+.82*i/7]);
+const clock=()=>new Date().toTimeString().slice(0,8),log=s=>{events.unshift([clock(),s]);events.length=Math.min(events.length,50)},state=()=>trip?'模拟急停':auto?'自动平粮':pointer!==null?'手动驾驶':progress>=1?'作业完成':'已停车';
+function locate(){let v=progress*15,j=Math.min(14,Math.floor(v)),a=route[j],b=route[j+1];x=a[0]+(b[0]-a[0])*(v-j);y=a[1]+(b[1]-a[1])*(v-j);angle=Math.atan2(b[0]-a[0],a[1]-b[1])}
+function release(){pointer=null;f=r=0;if($('.knob'))$('.knob').style.transform='translate(-50%,-50%)'}
+function brake(){auto=false;release()}
+function ui(){
+ $('nav').innerHTML=names.map((n,i)=>'<button class="'+(page===i?'on':'')+'" data-tab="'+i+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[i]+'"/></svg>'+n+'</button>').join('');
+ $('#stop').textContent=trip?'解除急停':'模拟急停';
+ let top=trip?'<div class="warning">模拟驱动已锁定，解除后仍保持停车</div>':'';
+ let label='<div class="spread"><h2>R3 作业区</h2><span class="tab" id="state"></span></div>';
+ let controls='<div class="flex play"><button class="primary" id="run" '+(trip?'disabled':'')+'>'+(auto?'暂停作业':progress>=1?'重新作业':'开始作业')+'</button><button id="remote">手动遥控</button></div>';
+ let metrics=items=>'<div class="grid">'+items.map(([a,b,c])=>'<div><small>'+a+'</small><div style="display:block"><strong id="'+b+'"></strong><em>'+c+'</em></div></div>').join('')+'</div>';
+ let base=metrics([['行驶速度','v','m/s'],['剩余电量','soc','%'],['相对航向','yaw','°']]);
+ let body=[
+ '<div class="hero"><div class="spread"><div><small>平粮机 01　/　任务进度</small><h1 id="state"></h1></div><b><span id="percent"></span><i>%</i></b></div><div class="track"><div id="bar"></div></div><div class="spread"><small>已覆盖 <span id="area"></span> m²</small><small>总面积 288 m²</small></div></div><section class="panel"><div class="spread"><h2>R3 作业区</h2><small>往返路线 · 模拟地图</small></div><canvas id="map"></canvas><div class="spread"><small>实线 已完成　虚线 待作业</small><small>24 × 12 m</small></div>'+controls+'</section><section class="panel">'+base+'</section>',
+ '<section class="panel">'+label+'<canvas id="map"></canvas>'+base+'</section><section class="panel"><div class="spread"><h2>按住摇杆驾驶</h2><small>松手停车</small></div><div class="pad"><span style="top:10%;left:50%">前进</span><span style="top:90%;left:50%">后退</span><span style="top:50%;left:10%">左</span><span style="top:50%;left:90%">右</span><div class="knob"></div></div><div class="row"><span>限速</span><input aria-label="限速" type="range" min=".1" max=".65" step=".05" value="'+limit+'"><b id="limit"></b></div><p>触碰摇杆接管自动作业。重新开始作业时回到原路线。</p></section>',
+ '<h2 class="caption">运行数据</h2><section class="panel">'+label+'<div style="height:18px"></div>'+base+'</section><section class="panel"><div class="spread"><h2>螺旋转速</h2><small>最近 15 秒 · rpm</small></div><canvas id="plot"></canvas><div class="spread"><b style="color:#008875">左轴　<span id="left"></span></b><b style="color:#4466bf">右轴　<span id="right"></span></b></div></section><section class="panel">'+[['俯仰角','pitch','°'],['横滚角','roll','°'],['电池电压','volts',' V'],['驱动温度','temp',' °C'],['累计距离','dist',' m']].map(a=>'<div class="row"><span>'+a[0]+'</span><b><span id="'+a[1]+'"></span>'+a[2]+'</b></div>').join('')+'</section>',
+ '<h2 class="caption">会话事件</h2><section class="panel"><h2>本机模拟记录</h2>'+events.map(a=>'<div class="entry"><small>'+a[0]+'</small>'+a[1]+'</div>').join('')+'</section><section class="panel"><h2>关于平粮随行</h2><p>离线演示版 1.0 · 本地生成数据<br>与电脑端独立运行。没有连接机器人，模拟急停不能控制真实设备。</p></section>'][page];
+ $('main').innerHTML=top+body;
+ if($('#run'))$('#run').onclick=()=>{if(trip)return;auto=!auto;if(auto){if(progress>=1)progress=0;locate()}log(auto?'恢复自动作业':'暂停自动作业');ui()};
+ if($('#remote'))$('#remote').onclick=()=>go(1);
+ if(page===1){
+ $('input').oninput=e=>limit=+e.target.value;
+ let pad=$('.pad');function steer(e){if(e.pointerId!==pointer)return;let box=pad.getBoundingClientRect(),dx=(e.clientX-box.x)/box.width*2-1,dy=(e.clientY-box.y)/box.height*2-1,n=Math.max(.72,Math.hypot(dx,dy));r=dx/n;f=-dy/n;$('.knob').style.transform='translate('+(-50+r*95)+'%,'+(-50-f*95)+'%)'}
+ pad.onpointerdown=e=>{if(trip||pointer!==null)return;if(auto)log('手动接管');auto=false;pointer=e.pointerId;pad.setPointerCapture(pointer);steer(e)};
+ pad.onpointermove=steer;pad.onpointerup=pad.onpointercancel=pad.onlostpointercapture=e=>{if(e.pointerId===pointer)release()}
+ }
+ refresh()
+}
+function go(i){release();page=i;ui();window.scrollTo(0,0)}
+$('nav').onclick=e=>{let b=e.target.closest('button');if(b)go(+b.dataset.tab)};
+$('#stop').onclick=()=>{trip=!trip;brake();log(trip?'触发模拟急停':'解除模拟急停，等待启动');ui()};
+function background(){if(auto||pointer!==null){brake();log('应用切至后台，已模拟停车');ui()}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)background()});window.onblur=release;
+function chart(el){
+ let w=el.clientWidth,h=el.clientHeight,c=el.getContext('2d');el.width=w*2;el.height=h*2;c.scale(2,2);return [c,w,h]
+}
+function refresh(){
+ let v=auto?.38:f*limit,L=Math.round((v+r*limit)*185+(auto?4*Math.sin(t*2):0)),R=Math.round((v-r*limit)*185+(auto?5*Math.cos(t*1.5):0));
+ let m={state:state(),percent:(progress*100).toFixed(1),area:(progress*288).toFixed(1),soc:Math.max(0,Math.round(86-distance*.035)),yaw:Math.round((angle*180/Math.PI%360+360)%360)%360,v:v.toFixed(2),limit:limit.toFixed(2)+' m/s',left:L,right:R,pitch:(Math.sin(t)*1.7).toFixed(1),roll:(Math.cos(t)*1.1).toFixed(1),volts:(24.45-.003*Math.abs(L)).toFixed(2),temp:(38+.05*Math.abs(L)).toFixed(1),dist:distance.toFixed(1)};
+ for(let k in m)if($('#'+k))$('#'+k).textContent=m[k];
+ if($('#bar'))$('#bar').style.width=m.percent+'%';
+ if(t>=timer){logs.push([L,R]);if(logs.length>150)logs.shift();timer=t+.099}
+ if($('#map')){
+ let [c,w,h]=chart($('#map'));c.fillStyle='#dcefe7';c.fillRect(0,0,w,h);
+ for(let i=0;i<13;i++){c.fillStyle='#c8e3d8';c.fillRect(i*w/12,0,1,h);c.fillRect(0,i*h/6,w,1)}
+ const trace=(p,d)=>{c.beginPath();p.forEach(a=>c.lineTo(a[0]*w,a[1]*h));c.setLineDash(d?[4,5]:[]);c.strokeStyle=d?'#7a9d93':'#04836d';c.lineWidth=d?1.5:2.8;c.lineJoin='round';c.stroke()};
+ let j=Math.min(14,Math.floor(progress*15)),a=route[j],b=route[j+1],k=progress*15-j;
+ trace(route,true);trace(route.slice(0,j+1).concat([[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]]),false);
+ c.translate(x*w,y*h);c.rotate(angle);c.beginPath();c.arc(0,0,12,0,Math.PI*2);c.fillStyle='#0e3840';c.fill();c.strokeStyle='white';c.lineWidth=2;c.stroke();c.fillStyle='white';c.beginPath();c.moveTo(0,-8);c.lineTo(6,6);c.lineTo(0,3);c.lineTo(-6,6);c.fill()
+ }
+ if($('#plot')){
+ let [c,w,h]=chart($('#plot'));for(let z of [-240,-120,0,120,240]){let y=h/2-z/4;c.fillStyle='#688381';c.fillText(z,0,y+4);c.fillStyle='#e4efed';c.fillRect(29,y,w,1)}
+ for(let i=0;i<2;i++){c.beginPath();logs.forEach((row,j)=>c.lineTo(w-(logs.length-j-1)/149*(w-32),h/2-row[i]/4));c.strokeStyle=i?'#4466bf':'#008875';c.lineWidth=2;c.stroke()}
+ }
+}
+setInterval(()=>{let now=performance.now(),dt=Math.min((now-last)/1000,.25);last=now;t+=dt;
+ if(auto){let j=Math.min(14,Math.floor(progress*15));progress=Math.min(1,progress+dt*.38/15/(j%2?1.406:20.64));locate();if(progress===1){brake();log('作业完成');ui()}}
+ else{angle+=r*dt*1.6;x=Math.max(.045,Math.min(.955,x+Math.sin(angle)*f*dt*limit/24));y=Math.max(.09,Math.min(.91,y-Math.cos(angle)*f*dt*limit/12))}
+ distance+=dt*Math.abs(auto?.38:f*limit);refresh()
+},100);
+locate();log('R3 作业区自动作业演示已启动');ui()
+</script></body></html>

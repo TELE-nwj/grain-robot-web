@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none';"><script>window.errorsDemo=[];window.addEventListener("error",e=>errorsDemo.push(e.message));window.addEventListener("load",()=>window.readyStateDemo="READY")</script><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>平粮机器人 · 三维数字孪生与算法仿真</title>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none';"><script>window.errorsDemo=[];window.addEventListener("error",e=>errorsDemo.push(e.message));window.addEventListener("load",()=>window.readyStateDemo="READY")</script><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1"><script src="nivra.js"></script><title>平粮机器人 · 三维数字孪生与算法仿真</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark;--line:#233c50;--teal:#45e0be;--muted:#92abbf;--blue:#78beff}
@@ -92,7 +92,7 @@ body{min-width:0}header{height:48px;padding-inline:14px}.brand strong,.brand svg
 <div class="row"><label for="ground">初始粮面</label><select id="ground" title="切换粮面会重置仿真"><option>多峰起伏</option><option>中心堆积</option><option>单侧倾斜</option></select></div>
 <div class="row" id="planning"><label for="route">路径策略</label><select id="route" title="切换策略会重置仿真"><option>横向往复</option><option>纵向往复</option></select></div>
 <div id="manual" hidden><button data-key="w">W 前进</button><button data-key="a">A 左转</button><button data-key="s">S 后退</button><button data-key="d">D 右转</button></div>
-<div class="row"><label for="speed">指令速度</label><output id="spd"></output></div>
+<div class="row"><label for="speed">速度上限</label><output id="spd"></output></div>
 <input type="range" id="speed" min="0.1" max="1" step="0.05" value="0.6">
 <div class="row"><label for="slip">打滑率</label><output id="loss"></output></div>
 <input type="range" id="slip" min="0" max="80" value="12">
@@ -6294,6 +6294,7 @@ function at(x,z){
  const u=10*x+49.5,v=10*z+29.5,i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j;
  return (1-b)*((1-a)*heights[idx(i,j)]+a*heights[idx(i+1,j)])+b*((1-a)*heights[idx(i,j+1)]+a*heights[idx(i+1,j+1)]);
 }
+const twinDriver=window.Nivra?.driver(),twinRead=(x,y)=>100*at(x,y);
 let s,manual=false,keys={},view=0,dirty=true;
 function stats(){
  let sum=0,sq=0;
@@ -6301,6 +6302,7 @@ function stats(){
  return 100*Math.sqrt(Math.max(0,sq/N-(sum/N)**2))
 }
 function reset(){
+ twinDriver?.reset();
  let kind=$('ground').selectedIndex,total=0;
  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
   let x=i/10-4.95,z=j/10-2.95;
@@ -6340,7 +6342,7 @@ function tick(dt){
   let [tx,tz]=s.route[s.next],dx=tx-s.x,dz=tz-s.z,d=Math.hypot(dx,dz);
   let a=Math.atan2(dx,dz)-s.yaw;
   rot=clamp(Math.atan2(Math.sin(a),Math.cos(a)),-turn,turn);
-  if(Math.abs(rot)<turn)ds=Math.min(speed*grip*dt,d);
+  if(Math.abs(rot)<turn){const pick=twinDriver?.step(twinRead,s.x,s.z,Math.atan2(dz,dx));ds=Math.min(speed*(pick?.ratio||1)*grip*dt,d)}
   if(d-ds<1e-7&&++s.next===s.route.length){s.running=false;s.done=true}
  }
  s.yaw+=rot;
@@ -6485,6 +6487,7 @@ function update(){
  const sigma=stats(),pad=n=>String(Math.floor(n)).padStart(2,'0');
  text('covered',(s.covered/N*100).toFixed(1));text('sigma',sigma.toFixed(2));text('distance',s.distance.toFixed(2));
  text('time',pad(s.time/60)+':'+pad(s.time%60));text('px',s.x.toFixed(2)+' m');text('pz',s.z.toFixed(2)+' m');
+ $('speed').labels[0].textContent=manual?'指令速度':twinDriver?'速度上限 · Nivra 1.0':'指令速度';
  text('yaw',((s.yaw*180/pi%360+360)%360).toFixed(1)+'°');text('velocity',(s.running?s.speed:0).toFixed(2)+' m/s');text('height',(at(s.x,s.z)*100).toFixed(1)+' cm');
  text('state',s.done?'路径完成':s.running?(manual?'手动驾驶':'自动运行'):s.time?'已暂停':'待启动');
  $('state').style.color=s.running||s.done?'var(--teal)':'';

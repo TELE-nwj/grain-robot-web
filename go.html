@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#102d31"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:"><title>平粮随行</title>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#102d31"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:"><script src="nivra.js"></script><title>平粮随行</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font:14px system-ui,"Microsoft YaHei",sans-serif;background:#eaf0ee;color:#163334;--green:#007865;--soft:#687d7b;font-variant-numeric:tabular-nums;overscroll-behavior:none}
 #app{max-width:580px;margin:auto;min-height:100vh;background:#f2f6f5;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
@@ -7,6 +7,7 @@ header,nav,.flex,.spread,.row{display:flex;align-items:center;gap:10px}.spread,h
 </style></head><body><div id="app"><header><div class="flex"><svg class="mark" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M2 9 16 2 30 9 16 16Z M2 16 16 23 30 16 M2 23 16 30 30 23"/></svg>平粮随行<span class="pill">离线演示</span></div><button class="stop" id="stop">模拟急停</button></header><main></main><nav></nav></div>
 <script>
 const $=s=>document.querySelector(s),names=['总览','遥控','数据','事件'],icons=['M3 3h7v8H3z M14 3h7v4h-7z M3 15h7v6H3z M14 11h7v10h-7z','M7 6h10q3 0 4 5l1 7q-1 4-6-2H8q-5 6-6 2l1-7q1-5 4-5 M6 11h4 M8 9v4 M15 12h1 M18 10h1','M2 12h5l3-8 4 16 3-8h5','M5 3h14v18H5z M9 8h6 M9 12h6 M9 16h4'];
+const goDriver=window.Nivra?.driver(),goRead=(x,y)=>14*Math.sin(.85*x+.3*y)+8*Math.cos(.6*x-1.6*y);let autoV=.38;
 let page=0,trip=false,auto=true,progress=.432,t=0,x=.5,y=.5,angle=0,f=0,r=0,limit=.4,pointer=null,last=performance.now(),events=[],distance=70,route=[],logs=[],timer=0;
 for(let i=0;i<8;i++)for(let k=0;k<2;k++)route.push([.07+.86*((i+k)%2),.09+.82*i/7]);
 const clock=()=>new Date().toTimeString().slice(0,8),log=s=>{events.unshift([clock(),s]);events.length=Math.min(events.length,50)},state=()=>trip?'模拟急停':auto?'自动平粮':pointer!==null?'手动驾驶':progress>=1?'作业完成':'已停车';
@@ -46,7 +47,7 @@ function chart(el){
  let w=el.clientWidth,h=el.clientHeight,c=el.getContext('2d');el.width=w*2;el.height=h*2;c.scale(2,2);return [c,w,h]
 }
 function refresh(){
- let v=auto?.38:f*limit,L=Math.round((v+r*limit)*185+(auto?4*Math.sin(t*2):0)),R=Math.round((v-r*limit)*185+(auto?5*Math.cos(t*1.5):0));
+ let v=auto?autoV:f*limit,L=Math.round((v+r*limit)*185+(auto?4*Math.sin(t*2):0)),R=Math.round((v-r*limit)*185+(auto?5*Math.cos(t*1.5):0));
  let m={state:state(),percent:(progress*100).toFixed(1),area:(progress*288).toFixed(1),soc:Math.max(0,Math.round(86-distance*.035)),yaw:Math.round((angle*180/Math.PI%360+360)%360)%360,v:v.toFixed(2),limit:limit.toFixed(2)+' m/s',left:L,right:R,pitch:(Math.sin(t)*1.7).toFixed(1),roll:(Math.cos(t)*1.1).toFixed(1),volts:(24.45-.003*Math.abs(L)).toFixed(2),temp:(38+.05*Math.abs(L)).toFixed(1),dist:distance.toFixed(1)};
  for(let k in m)if($('#'+k))$('#'+k).textContent=m[k];
  if($('#bar'))$('#bar').style.width=m.percent+'%';
@@ -65,9 +66,9 @@ function refresh(){
  }
 }
 setInterval(()=>{let now=performance.now(),dt=Math.min((now-last)/1000,.25);last=now;t+=dt;
- if(auto){let j=Math.min(14,Math.floor(progress*15));progress=Math.min(1,progress+dt*.38/15/(j%2?1.406:20.64));locate();if(progress===1){brake();log('作业完成');ui()}}
+ if(auto){autoV=.38*(goDriver?.step(goRead,x*24,y*12,angle-Math.PI/2)?.ratio||1);let j=Math.min(14,Math.floor(progress*15));progress=Math.min(1,progress+dt*autoV/15/(j%2?1.406:20.64));locate();if(progress===1){brake();log('作业完成');ui()}}
  else{angle+=r*dt*1.6;x=Math.max(.045,Math.min(.955,x+Math.sin(angle)*f*dt*limit/24));y=Math.max(.09,Math.min(.91,y-Math.cos(angle)*f*dt*limit/12))}
- distance+=dt*Math.abs(auto?.38:f*limit);refresh()
+ distance+=dt*Math.abs(auto?autoV:f*limit);refresh()
 },100);
-locate();log('R3 作业区自动作业演示已启动');ui()
+locate();log('自动平粮演示已启动'+(goDriver?' · Nivra 1.0':''));ui()
 </script></body></html>

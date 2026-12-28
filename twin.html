@@ -90,7 +90,7 @@ body{min-width:0}header{height:48px;padding-inline:14px}.brand strong,.brand svg
 <div class="title"><svg viewBox="0 0 24 24"><path d="M3 5H6M10 5H21M3 12H14M18 12H21M3 19H7M11 19H21"/><circle cx="8" cy="5" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="9" cy="19" r="2"/></svg>仿真控制</div>
 <div class="tabs" id="modes"><button class="on">自动覆盖</button><button>手动驾驶</button></div>
 <div class="row"><label for="ground">初始粮面</label><select id="ground" title="切换粮面会重置仿真"><option>多峰起伏</option><option>中心堆积</option><option>单侧倾斜</option></select></div>
-<div class="row" id="planning"><label for="route">路径策略</label><select id="route" title="切换策略会重置仿真"><option>横向往复</option><option>纵向往复</option></select></div>
+<div class="row" id="planning"><label for="route">路径策略</label><select id="route" title="切换策略会重置仿真"><option>横向优先</option><option>纵向优先</option></select></div>
 <div id="manual" hidden><button data-key="w">W 前进</button><button data-key="a">A 左转</button><button data-key="s">S 后退</button><button data-key="d">D 右转</button></div>
 <div class="row"><label for="speed">速度上限</label><output id="spd"></output></div>
 <input type="range" id="speed" min="0.1" max="1" step="0.05" value="0.6">
@@ -6294,8 +6294,94 @@ function at(x,z){
 const u=10*x+49.5,v=10*z+29.5,i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j;
  return (1-b)*((1-a)*localHeights[idx(i,j)]+a*localHeights[idx(i+1,j)])+b*((1-a)*localHeights[idx(i,j+1)]+a*localHeights[idx(i+1,j+1)]);
 }
+/* The simulated range sensor holds the private scene. The navigator only gets
+   visible returns in the current local frame. Coordinates are cell centres. */
+function rangeSensor(seed,limits=[22,10],radius=3){
+ let s=seed>>>0;
+ const random=n=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return Math.floor(s/4294967296*n)};
+ const ext=n=>Math.max(3,n-random(Math.ceil(n*.34)));
+ const left=-ext(limits[0]),right=ext(limits[0]),top=-ext(limits[1]),bottom=ext(limits[1]);
+ const inset=2+random(4),cut=1+random(3),flip=random(2),island=3+random(Math.max(1,right-5));
+ const blocked=(x,y)=>x<left||x>right||y<top||y>bottom||
+    (x<left+inset&&(flip?y<top+cut:y>bottom-cut))||
+    (x>=island&&x<=island+1&&y>=-1&&y<=1)||
+    (y>=bottom-1&&x>right-4);
+ return (cx,cy)=>{
+  const readings=[];
+  for(let y=-radius;y<=radius;y++)for(let x=-radius;x<=radius;x++){
+   if(x*x+y*y>radius*radius)continue;
+   let visible=true;
+   for(let i=1,n=2*Math.max(Math.abs(x),Math.abs(y));i<n;i++){
+    const a=Math.round(i*x/n),b=Math.round(i*y/n);
+    if((a!==x||b!==y)&&blocked(cx+a,cy+b)){visible=false;break}
+   }
+   if(visible)readings.push([x,y,blocked(cx+x,cy+y)])
+  }
+  return readings
+ }
+}
+function explorer(scan){
+ const directions=[[1,0],[0,1],[-1,0],[0,-1]],key=(x,y)=>x+','+y;
+ const open=new Map(),wall=new Map(),front=new Set(),visited=new Set();
+ const nav={open,wall,front,visited,cx:0,cy:0,dx:1,dy:0,closed:false,route:[],plans:0,trail:[[0,0]],key};
+ const at=(x,y)=>open.get(key(x,y));
+ function frontier(c){
+  const edge=directions.some(([dx,dy])=>{const k=key(c.x+dx,c.y+dy);return !open.has(k)&&!wall.has(k)});
+  if(edge)front.add(c.k);else front.delete(c.k)
+ }
+ function sense(){
+  const fresh=[],changed=new Set();
+  for(const [a,b,hit] of scan(nav.cx,nav.cy)){
+   const x=nav.cx+a,y=nav.cy+b,k=key(x,y);
+   if(open.has(k)||wall.has(k))continue;
+   const cell={x,y,k};
+   if(hit)wall.set(k,cell);
+   else{open.set(k,cell);fresh.push(cell);changed.add(cell)}
+   for(const [u,v] of directions){const p=at(x+u,y+v);if(p)changed.add(p)}
+  }
+  for(const c of changed)frontier(c);
+  nav.closed=open.size>0&&front.size===0;
+  return fresh
+ }
+ function replan(need=cell=>!visited.has(cell.k),vertical=false,repair=false){
+  const start=at(nav.cx,nav.cy);
+  if(!start)throw Error('起点没有有效测量');
+  const queue=[start],parent=new Map([[start,null]]);
+  const preferred=vertical?1:0;
+  let first=0,stop=1,goal=null;
+  while(first<queue.length&&!goal){
+   let best=-Infinity;
+   for(;first<stop;first++){
+    const curr=queue[first];
+    for(const [dx,dy] of directions){
+     const cell=at(curr.x+dx,curr.y+dy);
+     if(!cell||parent.has(cell))continue;
+     queue.push(cell);parent.set(cell,curr);
+     if(!(nav.closed||repair?need(cell):front.has(cell.k)))continue;
+     const score=(dx*nav.dx+dy*nav.dy)*3+Math.abs(preferred?dy:dx)*2+Number(!visited.has(cell.k));
+     if(score>best){best=score;goal=cell}
+    }
+   }
+   stop=queue.length
+  }
+  const path=[];
+  for(let cell=goal;cell&&cell!==start;cell=parent.get(cell))path.push(cell);
+  nav.route=path.reverse();nav.plans++;
+  return nav.route
+ }
+ function arrive(c){
+  if(!c||c!==at(c.x,c.y)||Math.abs(c.x-nav.cx)+Math.abs(c.y-nav.cy)!==1)throw Error('拒绝进入未观测或不相邻的网格');
+  nav.dx=c.x-nav.cx;nav.dy=c.y-nav.cy;nav.cx=c.x;nav.cy=c.y;
+  nav.trail.push([c.x,c.y]);return sense()
+ }
+ return Object.assign(nav,{sense,replan,arrive,current:()=>at(nav.cx,nav.cy)})
+}
+
+let twinNav;
+function twinPlan(){twinNav.visited.add(twinNav.current().k);twinNav.replan(undefined,$("route").selectedIndex===1);return [[0,0],...twinNav.route.map(p=>[p.x*.5,p.y*.5])]}
+function twinKnown(i,j){return manual||twinNav.open.has(twinNav.key(Math.round((i-49.5)/5),Math.round((j-29.5)/5)))}
 const localHeights=new Float64Array(N).fill(NaN);
-function senseTwin(x,z){const cx=(x+5)*10,cz=(z+3)*10;for(let j=Math.max(0,Math.floor(cz)-15);j<Math.min(nz,cz+15);j++)for(let i=Math.max(0,Math.floor(cx)-15);i<Math.min(nx,cx+15);i++){if((i+.5-cx)**2+(j+.5-cz)**2<=225)localHeights[idx(i,j)]=heights[idx(i,j)]}}
+function senseTwin(x,z){const cx=(x+5)*10,cz=(z+3)*10;for(let j=Math.max(0,Math.floor(cz)-15);j<Math.min(nz,cz+15);j++)for(let i=Math.max(0,Math.floor(cx)-15);i<Math.min(nx,cx+15);i++){if((i+.5-cx)**2+(j+.5-cz)**2<=225&&twinKnown(i,j))localHeights[idx(i,j)]=heights[idx(i,j)]}}
 const twinDriver=window.Nivra?.driver(),twinRead=(x,y)=>100*at(x,y);
 let s,manual=false,keys={},view=0,dirty=true;
 function stats(){let n=0,total=0,sum=0;for(const h of localHeights)if(Number.isFinite(h)){total+=h;sum+=h*h;n++}return n?100*Math.sqrt(Math.max(0,sum/n-(total/n)**2)):0}
@@ -6310,14 +6396,7 @@ function reset(){
  }
  for(let i=0;i<N;i++)heights[i]-=total/N;
  seen.fill(0);
- let route=[],vertical=$('route').selectedIndex,n=vertical?13:8;
- for(let k=0;k<n;k++){
-  let step=(vertical?4.5:2.5)*(2*k/(n-1)-1);
-  for(let dir of [-1,1]){
-   let t=(k%2?-1:1)*dir;
-   route.push(vertical?[step,-2.5*t]:[4.5*t,-step])
-  }
- }
+ const vertical=$('route').selectedIndex;twinNav=explorer(rangeSensor(Date.now(),[8,4]));twinNav.sense();const route=twinPlan();
  localHeights.fill(NaN);senseTwin(...route[0]);let initial=Math.max(.01,stats());
  s={x:route[0][0],z:route[0][1],yaw:vertical?pi:pi/2,route,next:1,time:0,distance:0,covered:0,initial,history:[[0,initial]],trail:[route[0]],speed:0,left:0,right:0,running:false,done:false};
  keys={};dirty=true
@@ -6326,7 +6405,7 @@ function sweep(ds){
  const u=Math.round((s.x+5)*10),v=Math.round((s.z+3)*10),k=Math.exp(-1.7*ds);
  for(let j=Math.floor(v)-4;j<Math.floor(v)+4;j++)for(let i=Math.floor(u)-4;i<Math.floor(u)+4;i++){
   const p=idx(i,j);
-  heights[p]*=k;
+  if(!twinKnown(i,j))continue;heights[p]*=k;
   if(!seen[p]){seen[p]=1;s.covered++}
  }
 }
@@ -6341,7 +6420,7 @@ function tick(dt){
   let a=Math.atan2(dx,dz)-s.yaw;
   rot=clamp(Math.atan2(Math.sin(a),Math.cos(a)),-turn,turn);
   if(Math.abs(rot)<turn){const pick=twinDriver?.step(twinRead,s.x,s.z,Math.atan2(dz,dx));ds=Math.min(speed*(pick?.ratio||1)*grip*dt,d)}
-  if(d-ds<1e-7&&++s.next===s.route.length){s.running=false;s.done=true}
+  if(d-ds<1e-7){twinNav.arrive(twinNav.route[0]);s.route=twinPlan();s.next=1;if(s.route.length===1){s.running=false;s.done=true}}
  }
  s.yaw+=rot;
  const x=clamp(s.x+ds*Math.sin(s.yaw),-4.5,4.5),z=clamp(s.z+ds*Math.cos(s.yaw),-2.5,2.5);
@@ -6366,7 +6445,7 @@ function paint(){
   pixels.data[4*i+3]=255
  }
  ink.putImageData(pixels,0,0);ctx.drawImage(small,0,0,1200,720);
- ctx.save();ctx.scale(120,120);ctx.translate(5,3);
+ ctx.save();ctx.scale(120,120);ctx.translate(5,3);if(!manual){ctx.fillStyle='#ff9b47';for(const p of twinNav.wall.values())ctx.fillRect(p.x*.5-.25,p.y*.5-.25,.5,.5)}
  function line(pts,c,w,dash=[]){
   ctx.beginPath();ctx.setLineDash(dash);ctx.lineWidth=w;ctx.strokeStyle=c;
   for(let [x,z] of pts)ctx.lineTo(x,z);
@@ -6452,9 +6531,9 @@ function draw(){
   cam.top=Math.max(3.68,(w<600?7:6.15)*h/w);cam.right=cam.top*w/h;cam.bottom=-cam.top;cam.left=-cam.right;cam.updateProjectionMatrix()
  }
  const {x,z,yaw}=s;
- let y=at(x,z),u=.24*Math.sin(yaw),v=.24*Math.cos(yaw);
+ const surfaceAt=(a,b)=>at(a,b)||0;let y=surfaceAt(x,z),u=.24*Math.sin(yaw),v=.24*Math.cos(yaw);
  robot.position.set(x,y+.03,z);
- robot.rotation.set(Math.atan2(at(x-u,z-v)-at(x+u,z+v),.48),yaw,Math.atan2(at(x+v,z-u)-at(x-v,z+u),.48),'YXZ');
+ robot.rotation.set(Math.atan2(surfaceAt(x-u,z-v)-surfaceAt(x+u,z+v),.48),yaw,Math.atan2(surfaceAt(x+v,z-u)-surfaceAt(x-v,z+u),.48),'YXZ');
  for(let key of ['screw','trans','motor'])for(let side of ['左','右']){
   let spin=GR.scene.parts[key+side]?.spin;
   if(spin)spin.rotation.z=side==='左'?s.left:s.right
@@ -6483,14 +6562,14 @@ function plot(value){
 function text(id,v){const el=$(id);if(el.textContent!==v)el.textContent=v}
 function update(){
  const sigma=stats(),pad=n=>String(Math.floor(n)).padStart(2,'0');
- text('covered',(s.covered/N*100).toFixed(1));text('sigma',sigma.toFixed(2));text('distance',s.distance.toFixed(2));
+ text('covered',(!manual&&twinNav.closed)?(s.covered/(twinNav.open.size*25)*100).toFixed(1):'—');text('sigma',sigma.toFixed(2));text('distance',s.distance.toFixed(2));
  text('time',pad(s.time/60)+':'+pad(s.time%60));text('px',(s.x-s.route[0][0]).toFixed(2)+' m');text('pz',(s.z-s.route[0][1]).toFixed(2)+' m');
  $('speed').labels[0].textContent=manual?'指令速度':window.Nivra?.enabled?'速度上限 · '+Nivra.name:'指令速度';
  text('yaw',((s.yaw*180/pi%360+360)%360).toFixed(1)+'°');text('velocity',(s.running?s.speed:0).toFixed(2)+' m/s');text('height',(at(s.x,s.z)*100).toFixed(1)+' cm');
- text('state',s.done?'路径完成':s.running?(manual?'手动驾驶':'自动运行'):s.time?'已暂停':'待启动');
+ text('state',s.done?'路径完成':s.running?(manual?'手动驾驶':twinNav.closed?'覆盖平粮':'自主探索'):s.time?'已暂停':'待启动');
  $('state').style.color=s.running||s.done?'var(--teal)':'';
  text('improve','观测 '+(localHeights.filter(Number.isFinite).length/100).toFixed(1)+' m²');
- text('summary',manual?'长按 WASD 或方向按钮驾驶，松开即停。':'已扫过 '+(s.covered/100).toFixed(2)+' / 60 m²　·　第 '+Math.min(Math.ceil(s.next/2),s.route.length/2)+' / '+s.route.length/2+' 条作业带');
+ text('summary',manual?'长按 WASD 或方向按钮驾驶，松开即停。':(twinNav.closed?'覆盖平粮':'自主探索')+' · 已发现 '+(twinNav.open.size*.25)+' m² · 重规划 '+(twinNav.plans-1)+' 次');
  text('go',s.running?'Ⅱ　暂停仿真':s.done?'重新运行':s.time?'▶　继续仿真':'▶　启动仿真');
  plot(sigma)
 }
@@ -6507,7 +6586,7 @@ Array.from($('views').children).forEach((b,i)=>b.onclick=()=>setView(i));
 Array.from($('modes').children).forEach((b,i)=>b.onclick=()=>{
  if(manual===!!i)return;
  manual=!!i;highlight('modes',i);$('planning').hidden=manual;$('manual').hidden=!manual;
- $('path').disabled=manual;release();s.running=false;s.done=!manual&&s.next===s.route.length;dirty=true;update()
+ $('path').disabled=manual;release();s.running=false;if(!manual)reset();s.done=false;dirty=true;update()
 });
 function key(k,down){
  if(!manual||!['w','a','s','d'].includes(k))return;
@@ -6527,7 +6606,7 @@ try{init3D()}catch(e){three=null;console.warn('无法初始化三维场景',e)}
 if(!three){
  $('viewport').replaceChildren(map);
  map.style.cssText='object-fit:contain;padding:20px';
- $('views').hidden=true;text('hint','10 m × 6 m　·　三维渲染不可用，已切换俯视图')
+ $('views').hidden=true;text('hint','车载探索　·　三维渲染不可用，已切换俯视图')
 }
 setView(0);draw();update();
 let last=performance.now(),lastUI=last;

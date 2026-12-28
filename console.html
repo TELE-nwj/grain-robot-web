@@ -6258,7 +6258,7 @@ const line=(s,v)=>'<div class="line"><span>'+s+'</span><b>'+v+'</b></div>',list=
 const graph=k=>'<div class="graph"><canvas data-plot="'+k+'"></canvas></div>';
 const label=(t,b)=>'<label><span>'+t+'</span>'+b+'</label>';
 const ticks=(a,b)=>'<div class="legend"><span>'+dot('#008c80')+a+'</span><span>'+dot('#4675d5')+b+'</span></div>';
-const S={time:0,travel:0,auto:true,dir:'',speed:0.38,limit:0.55,pitch:0,roll:0,yaw:0,l:0,r:0,x:0,y:0,charge:82,scale:1,estop:false,fault:'',angleL:0,angleR:0,elapsed:0,active:0,filter:.68,noise:1,base:0,log:[],history:[],mode:'坡度与高度',pattern:'横向往返',zone:'全部区域',layers:10,anim:true,zero:0,sensor:'俯仰角',play:false,seek:0,settings:{hz:10,warn:20,maxTilt:18},session:0};
+const S={time:0,travel:0,auto:true,dir:'',speed:0.38,limit:0.55,pitch:0,roll:0,yaw:0,l:0,r:0,x:0,y:0,charge:82,scale:1,estop:false,fault:'',angleL:0,angleR:0,elapsed:0,active:0,filter:.68,noise:1,base:0,log:[],history:[],mode:'坡度与高度',pattern:'横向优先',zone:'自主探索',anim:true,zero:0,sensor:'俯仰角',play:false,seek:0,settings:{hz:10,warn:20,maxTilt:18},session:0};
 let sample={},page=0,toastTimer,prior=performance.now(),nextUI=0,lastSample=-1,route=[],manualPath=[],sliderActive=false;
 const titlebar='<div class="brand">'+LOGO+'<span>平粮机器人<small>控制台 · '+edition+'</small></span></div>';
 $('aside').innerHTML=titlebar+pages.map(([t,i],n)=>({0:'作业中心',3:'感知与动力',8:'系统管理'}[n]?'<div class="group">'+({0:'作业中心',3:'感知与动力',8:'系统管理'}[n])+'</div>':'')+'<button class="nav" data-action="go'+n+'" title="'+t+'">'+ic(i,18)+'<span>'+t+'</span></button>').join('')+'<div class="space"></div><div class="sidefoot"><div class="row">'+ic('Bot',18)+'平粮机 01</div><small>双螺旋 · 离线仿真</small></div>';
@@ -6267,23 +6267,114 @@ $('footer').innerHTML='<span class="row">'+ic('Radio',16)+'本机仿真</span><i
 function toast(text){clearTimeout(toastTimer);$('#toast').textContent=text;$('#toast').style.display='block';toastTimer=setTimeout(()=>$('#toast').style.display='none',2450)}
 function log(t,level='运行'){S.log.unshift([stamp(),level,t]);S.log.length=Math.min(80,S.log.length);$('#latest').textContent=stamp()+'　'+t;if($('#logs'))$('#logs').innerHTML=logList()}
 function logList(){return S.log.map(([t,k,s])=>'<div class="log"><time>'+t+'</time>'+tag(k,k==='报警'?'busy':'')+'<span>'+s+'</span></div>').join('')}
-function makeRoute(){
- clearObservations();
- let pts=[],n=S.layers,vertical=S.pattern==='纵向往返',right=S.zone==='左半区'?.49:.94,left=S.zone==='右半区'?.51:.06;
- for(let i=0;i<n;i++)for(let k=0;k<2;k++){let a=i/(n-1),b=(i+k)%2;pts.push([left+(right-left)*(vertical?a:b),.09+.82*(vertical?b:a)])}
- if(S.pattern==='反向往返')pts.reverse();route=pts;
- const lengths=[0];
- for(let i=1;i<pts.length;i++){
-   let [x,y]=pts[i], [u,v]=pts[i-1];
-   lengths.push(lengths[i-1]+Math.hypot((x-u)*24,(y-v)*12))
+/* The simulated range sensor holds the private scene. The navigator only gets
+   visible returns in the current local frame. Coordinates are cell centres. */
+function rangeSensor(seed,limits=[22,10],radius=3){
+ let s=seed>>>0;
+ const random=n=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return Math.floor(s/4294967296*n)};
+ const ext=n=>Math.max(3,n-random(Math.ceil(n*.34)));
+ const left=-ext(limits[0]),right=ext(limits[0]),top=-ext(limits[1]),bottom=ext(limits[1]);
+ const inset=2+random(4),cut=1+random(3),flip=random(2),island=3+random(Math.max(1,right-5));
+ const blocked=(x,y)=>x<left||x>right||y<top||y>bottom||
+    (x<left+inset&&(flip?y<top+cut:y>bottom-cut))||
+    (x>=island&&x<=island+1&&y>=-1&&y<=1)||
+    (y>=bottom-1&&x>right-4);
+ return (cx,cy)=>{
+  const readings=[];
+  for(let y=-radius;y<=radius;y++)for(let x=-radius;x<=radius;x++){
+   if(x*x+y*y>radius*radius)continue;
+   let visible=true;
+   for(let i=1,n=2*Math.max(Math.abs(x),Math.abs(y));i<n;i++){
+    const a=Math.round(i*x/n),b=Math.round(i*y/n);
+    if((a!==x||b!==y)&&blocked(cx+a,cy+b)){visible=false;break}
+   }
+   if(visible)readings.push([x,y,blocked(cx+x,cy+y)])
+  }
+  return readings
  }
- S.pathLength=lengths.at(-1);S.breaks=lengths.map(x=>x/S.pathLength)
 }
-function segment(f){return clamp(S.breaks.findLastIndex(t=>t<=f),0,route.length-2)}
-function pose(f){
- let i=segment(f),k=(f-S.breaks[i])/(S.breaks[i+1]-S.breaks[i]),a=route[i],b=route[i+1];return [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,Math.atan2(b[0]-a[0],a[1]-b[1])*180/Math.PI]
+function explorer(scan){
+ const directions=[[1,0],[0,1],[-1,0],[0,-1]],key=(x,y)=>x+','+y;
+ const open=new Map(),wall=new Map(),front=new Set(),visited=new Set();
+ const nav={open,wall,front,visited,cx:0,cy:0,dx:1,dy:0,closed:false,route:[],plans:0,trail:[[0,0]],key};
+ const at=(x,y)=>open.get(key(x,y));
+ function frontier(c){
+  const edge=directions.some(([dx,dy])=>{const k=key(c.x+dx,c.y+dy);return !open.has(k)&&!wall.has(k)});
+  if(edge)front.add(c.k);else front.delete(c.k)
+ }
+ function sense(){
+  const fresh=[],changed=new Set();
+  for(const [a,b,hit] of scan(nav.cx,nav.cy)){
+   const x=nav.cx+a,y=nav.cy+b,k=key(x,y);
+   if(open.has(k)||wall.has(k))continue;
+   const cell={x,y,k};
+   if(hit)wall.set(k,cell);
+   else{open.set(k,cell);fresh.push(cell);changed.add(cell)}
+   for(const [u,v] of directions){const p=at(x+u,y+v);if(p)changed.add(p)}
+  }
+  for(const c of changed)frontier(c);
+  nav.closed=open.size>0&&front.size===0;
+  return fresh
+ }
+ function replan(need=cell=>!visited.has(cell.k),vertical=false,repair=false){
+  const start=at(nav.cx,nav.cy);
+  if(!start)throw Error('起点没有有效测量');
+  const queue=[start],parent=new Map([[start,null]]);
+  const preferred=vertical?1:0;
+  let first=0,stop=1,goal=null;
+  while(first<queue.length&&!goal){
+   let best=-Infinity;
+   for(;first<stop;first++){
+    const curr=queue[first];
+    for(const [dx,dy] of directions){
+     const cell=at(curr.x+dx,curr.y+dy);
+     if(!cell||parent.has(cell))continue;
+     queue.push(cell);parent.set(cell,curr);
+     if(!(nav.closed||repair?need(cell):front.has(cell.k)))continue;
+     const score=(dx*nav.dx+dy*nav.dy)*3+Math.abs(preferred?dy:dx)*2+Number(!visited.has(cell.k));
+     if(score>best){best=score;goal=cell}
+    }
+   }
+   stop=queue.length
+  }
+  const path=[];
+  for(let cell=goal;cell&&cell!==start;cell=parent.get(cell))path.push(cell);
+  nav.route=path.reverse();nav.plans++;
+  return nav.route
+ }
+ function arrive(c){
+  if(!c||c!==at(c.x,c.y)||Math.abs(c.x-nav.cx)+Math.abs(c.y-nav.cy)!==1)throw Error('拒绝进入未观测或不相邻的网格');
+  nav.dx=c.x-nav.cx;nav.dy=c.y-nav.cy;nav.cx=c.x;nav.cy=c.y;
+  nav.trail.push([c.x,c.y]);return sense()
+ }
+ return Object.assign(nav,{sense,replan,arrive,current:()=>at(nav.cx,nav.cy)})
 }
-function place(){[S.x,S.y,S.yaw]=pose(S.travel)}
+
+function pilot(vertical=false){
+ const n=explorer(rangeSensor(Date.now()));
+ let offset=0;
+ function next(){n.visited.add(n.current().k);n.replan(undefined,vertical)}
+ n.sense();next();
+ const point=(x,y)=>[.5+x/48,.5+y/24];
+ function step(ds=0){
+  offset+=ds;
+  while(offset>=.5&&n.route.length){offset-=.5;n.arrive(n.route[0]);next()}
+  const target=n.route[0],dx=target?target.x-n.cx:0,dy=target?target.y-n.cy:0;
+  const p=point(n.cx+dx*2*offset,n.cy+dy*2*offset);
+  return [...p,Math.atan2(dx,-dy),n.closed?n.visited.size/n.open.size:0]
+ }
+ function draw(c,w,h,shade){
+  const dot=(p,color)=>{c.fillStyle=color;c.fillRect((.5+(p.x-.5)/48)*w,(.5+(p.y-.5)/24)*h,w/48+.3,h/24+.3)};
+  if(shade)for(let p of n.open.values())dot(p,'#a2dece');
+  for(let p of n.wall.values())dot(p,'#e38e3e');
+ }
+ const known=(x,y)=>n.open.has(n.key(Math.round((x-.5)*48),Math.round((y-.5)*24)));
+ return {n,step,draw,known,track:()=>n.trail.map(([x,y])=>point(x,y)),path:()=>n.route.map(p=>point(p.x,p.y))}
+}
+
+let pilotNav;
+function makeRoute(){clearObservations();pilotNav=pilot(S.pattern==='纵向优先');route=[[.5,.5]]}
+function place(ds=0){const [x,y,a,p]=pilotNav.step(ds);S.x=x;S.y=y;S.yaw=a*180/Math.PI;S.travel=p}
 function blocked(){return S.estop||!!S.fault}
 function stop(){S.auto=false;S.dir='';S.l=S.r=0;all('.hold').forEach(e=>e.classList.remove('hold'))}
 function safety(t,emergency=false){
@@ -6293,7 +6384,7 @@ function safety(t,emergency=false){
 function pauseRun(){
  if(blocked())return toast('请先解除模拟急停或清除故障');
  if(S.auto){stop();log('已暂停自动作业')}
- else{if(S.travel>=1){S.travel=0;clearObservations();S.elapsed=0}S.dir='';S.auto=true;place();manualPath=[];log('已启动模拟路径跟踪')}
+ else{if(S.travel>=1){makeRoute();S.elapsed=0}S.dir='';S.auto=true;place();manualPath=[];log('已启动模拟路径跟踪')}
  drive(0);drawPage()
 }
 function signals(t,s){
@@ -6318,7 +6409,7 @@ function lookAround(){
  anchor=[x,y];terrainImage=null;
  for(let j=Math.max(0,Math.floor(y)-12);j<Math.min(96,y+12);j++)
  for(let i=Math.max(0,Math.floor(x)-12);i<Math.min(192,x+12);i++){
-  if((i+.5-x)**2+(j+.5-y)**2<=144)consolePoints[j*192+i]=field((i+.5)/192,(j+.5)/96)
+  if((i+.5-x)**2+(j+.5-y)**2<=144&&pilotNav.known((i+.5)/192,(j+.5)/96))consolePoints[j*192+i]=field((i+.5)/192,(j+.5)/96)
  }
  let min=1,max=0,n=0,sum=0,sq=0;
  for(const v of consolePoints)if(Number.isFinite(v)){
@@ -6339,7 +6430,7 @@ function drive(dt){
  if(active){
   if(S.auto){
     lookAround();const pick=consoleDriver?.step(consoleRead,S.x*24,S.y*12,(S.yaw-90)*Math.PI/180);v*=pick?.ratio||1;target=v*205;
-    S.travel=Math.min(1,S.travel+v*dt/S.pathLength);place();
+    place(v*dt);
     a=target+2.7*Math.sin(S.time*.7);b=target-2.5*Math.cos(S.time*.9);
     if(S.travel>=1){stop();a=b=0;log('当前模拟作业已完成')}
   }else{
@@ -6354,15 +6445,15 @@ function drive(dt){
  S.angleL-=S.l*dt*Math.PI/30;S.angleR+=S.r*dt*Math.PI/30;
  sample=signals(S.time,S);if(S.time-lastSample>=.098){S.history.push(sample);if(S.history.length>1800)S.history.shift();lastSample=S.time}
 }
-function runState(){return S.estop?'模拟急停':S.fault?'故障停车':S.auto?'自动平粮':S.dir?'手动操控':S.travel>=1?'作业完成':'已暂停'}
+function runState(){return S.estop?'模拟急停':S.fault?'故障停车':S.auto?(pilotNav.n.closed?'自动平粮':'自主探索'):S.dir?'手动操控':S.travel>=1?'作业完成':'已暂停'}
 function readings(q=sample){
- let f=(n,d=1)=>Number(n).toFixed(d),total=S.zone==='全部区域'?288:144;
- return {state:runState(),v:f((S.l+S.r)/410,2),elapsed:clock(S.elapsed),progress:f(S.travel*100)+'%',area:f(total*S.travel)+' / '+total+' m²',left:S.l,right:S.r,lt:f(q.lt,2),rt:f(q.rt,2),volts:f(q.volts,2),amps:f(q.amp,2),power:f(q.volts*q.amp),charge:Math.floor(S.charge),temp:f(q.temp),mt:f(q.mt),pitch:f(q.pitch),roll:f(q.roll),yaw:f(((q.yaw-S.zero)%360+360)%360),bar:f(q.bar,3),height:f(q.height*100,1),cpu:f(41+.7*q.pitch),gyro:f(q.gy,2),acc:f(q.acc,3),x:f(q.x,2),y:f(q.y,2),frames:S.history.length,range:f(localStats.range),std:f(localStats.sigma),remaining:clock(Math.floor(S.charge/100*16/Math.max(1,q.amp)*3600)),energy:f(S.elapsed*129/3600),fault:S.fault||'未注入',runtime:clock(S.time)}
+ let f=(n,d=1)=>Number(n).toFixed(d),total=pilotNav.n.open.size*.25;
+ return {state:runState(),v:f((S.l+S.r)/410,2),elapsed:clock(S.elapsed),progress:pilotNav.n.closed?f(S.travel*100)+'%':'探界中',area:pilotNav.n.closed?f(total*S.travel,2)+' / '+total+' m²':'已发现 '+total+' m²',replans:pilotNav.n.plans-1,edges:pilotNav.n.wall.size,left:S.l,right:S.r,lt:f(q.lt,2),rt:f(q.rt,2),volts:f(q.volts,2),amps:f(q.amp,2),power:f(q.volts*q.amp),charge:Math.floor(S.charge),temp:f(q.temp),mt:f(q.mt),pitch:f(q.pitch),roll:f(q.roll),yaw:f(((q.yaw-S.zero)%360+360)%360),bar:f(q.bar,3),height:f(q.height*100,1),cpu:f(41+.7*q.pitch),gyro:f(q.gy,2),acc:f(q.acc,3),x:f(q.x,2),y:f(q.y,2),frames:S.history.length,range:f(localStats.range),std:f(localStats.sigma),remaining:clock(Math.floor(S.charge/100*16/Math.max(1,q.amp)*3600)),energy:f(S.elapsed*129/3600),fault:S.fault||'未注入',runtime:clock(S.time)}
 }
 function update(){
  lookAround();let data=readings();all('[data-key]').forEach(n=>n.textContent=data[n.dataset.key]??'—');
  $('time.clock').textContent=stamp();
- all('.progress').forEach(el=>el.style.width=data.progress);
+ all('.progress').forEach(el=>el.style.width=pilotNav.n.closed?data.progress:"0%");
  if($('#halt').dataset.trip!==String(S.estop)){$('#halt').innerHTML=ic(S.estop?'RotateCcw':'OctagonX')+(S.estop?'解除模拟急停':'模拟急停');$('#halt').dataset.trip=S.estop}
  paintCanvases();if(typeof extra==='function')extra()
 }
@@ -6471,8 +6562,8 @@ function paintMap(el){
  const path=(pts,color,width,dashed=false)=>{
    c.beginPath();pts.forEach(([x,y])=>c.lineTo(w*x,h*y));c.lineJoin='round';c.strokeStyle=color;c.lineWidth=width;c.setLineDash(dashed?[5,5]:[]);c.stroke();c.setLineDash([])
  };
- const done=route.slice(0,segment(S.travel)+1).concat([pose(S.travel)]);
- path(route,'#14364b9e',1.6,true);path(done,'#095665ac',4);path(done,'#fff',2);path(manualPath,'#103860',3);
+ pilotNav.draw(c,w,h,false);const done=pilotNav.track().concat([[S.x,S.y]]);
+ path([[S.x,S.y],...pilotNav.path()],'#14364b',2,true);path(done,'#095665ac',4);path(done,'#fff',2);path(manualPath,'#103860',3);
  c.translate(S.x*w,S.y*h);c.rotate(S.yaw*Math.PI/180);
  for(const [r,col] of [[19,'#0b284738'],[13,'white'],[11,'#113353']]){c.beginPath();c.arc(0,0,r,0,2*Math.PI);c.fillStyle=col;c.fill()}
  c.beginPath();for(let [x,y] of [[0,-8],[6,6],[0,3],[-6,6]])c.lineTo(x,y);c.fillStyle='#fff';c.fill()
@@ -6551,7 +6642,7 @@ function manual(){
  grid(mapCard()+panel('手动驾驶',form(range('speed','目标速度',.05,.8,.01,' m/s'))+pad+list([['位置 X / Y',val('x')+' / '+val('y')+' m'],['当前速度',unit('v','m/s')],['航向',unit('yaw','°')],['左轴 / 右轴',val('left')+' / '+val('right')+' rpm']]),tag(val('state'))),'split')
 }
 function plan(){
- return grid(mapCard()+panel('路径规划',form(select('zone','作业范围',['全部区域','左半区','右半区'])+select('pattern','行走方向',['横向往返','纵向往返','反向往返'])+range('layers','往返行数',4,16,1,' 行')+range('speed','目标速度',.05,.8,.01,' m/s')+btn('生成路径并重置进度','plan','Route','primary')+'<p>重新规划后停在起点，点击「开始作业」沿新路线行驶。</p>')+list([['作业尺寸','24 × 12 m'],['当前路径',S.layers+' 行'],['行驶策略',window.Nivra?.name||'固定速度'],['限速',S.limit+' m/s'],['作业状态',val('state')]])),'split')
+ return grid(mapCard()+panel('路径规划',form(select('pattern','探索偏好',['横向优先','纵向优先'])+range('speed','目标速度',.05,.8,.01,' m/s')+btn('重新探索','plan','Route','primary')+'<p>从起点重新建图。灰色区域尚未观测，橙色为边界和障碍，虚线为下一段路线。</p>')+list([['边界点',val('edges')],['重规划次数',val('replans')],['行驶策略',window.Nivra?.name||'固定速度'],['限速',S.limit+' m/s'],['作业状态',val('state')]])),'split')
 }
 function modelPage(){
  return stage()+grid(panel('双螺旋机构',list([['左侧转速',unit('left','rpm')],['右侧转速',unit('right','rpm')]]),arrow(6,'详情'))+panel('姿态反馈',meters())+panel('视图设置',form(range('explode','结构分解',0,1,.01,'',S.explode||0)+'<p>拖动旋转，滚轮缩放，双击复位。模型显示俯仰和横滚，地图箭头显示航向。</p>'+runButton())),'grid3')
@@ -6632,7 +6723,7 @@ function action(a){
    let big=$('.stage').classList.toggle('full');$('[data-action=full]').innerHTML=ic(big?'Minimize2':'Maximize2',16)+(big?'缩小':'放大');return
  }
  case 'plan':
-   stop();S.layers=+$('[data-option=layers]').value;S.zone=$('#zone').value;S.pattern=$('#pattern').value;makeRoute();S.travel=S.elapsed=0;manualPath=[];place();log('已规划'+S.zone+' · '+S.pattern+' · '+S.layers+' 行');break;
+   stop();S.pattern=$('#pattern').value;makeRoute();S.elapsed=0;manualPath=[];place();S.auto=true;log('开始自主探索 · '+S.pattern);break;
  case 'vision':S.mode=S.mode==='三维点云'?'高度图':'三维点云';break;
  case 'sensor':S.sensor=S.sensor==='俯仰角'?'对照':'俯仰角';break;
  case 'zero':S.zero=sample.yaw;log('已设定相对航向参考');toast('相对航向已归零');break;

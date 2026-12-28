@@ -7,11 +7,117 @@ header,nav,.flex,.spread,.row{display:flex;align-items:center;gap:10px}.spread,h
 </style></head><body><div id="app"><header><div class="flex"><svg class="mark" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M2 9 16 2 30 9 16 16Z M2 16 16 23 30 16 M2 23 16 30 30 23"/></svg>平粮随行<span class="pill">离线演示</span></div><button class="stop" id="stop">模拟急停</button></header><main></main><nav></nav></div>
 <script>
 const $=s=>document.querySelector(s),names=['总览','遥控','数据','事件'],icons=['M3 3h7v8H3z M14 3h7v4h-7z M3 15h7v6H3z M14 11h7v10h-7z','M7 6h10q3 0 4 5l1 7q-1 4-6-2H8q-5 6-6 2l1-7q1-5 4-5 M6 11h4 M8 9v4 M15 12h1 M18 10h1','M2 12h5l3-8 4 16 3-8h5','M5 3h14v18H5z M9 8h6 M9 12h6 M9 16h4'];
-const goDriver=window.Nivra?.driver(),goRead=(x,y)=>14*Math.sin(.85*x+.3*y)+8*Math.cos(.6*x-1.6*y);let autoV=.38;window.addEventListener('drivechange',()=>log('行驶策略 · '+Nivra.name));
+const goDriver=window.Nivra?.driver(),goRead=(x,y)=>!pilotNav.known(x/24,y/12)?NaN:14*Math.sin(.85*x+.3*y)+8*Math.cos(.6*x-1.6*y);let autoV=.38;window.addEventListener('drivechange',()=>log('行驶策略 · '+Nivra.name));
 let page=0,trip=false,auto=true,progress=0,t=0,x=.5,y=.5,angle=0,f=0,r=0,limit=.4,pointer=null,last=performance.now(),events=[],distance=0,route=[],logs=[],timer=0;
-for(let i=0;i<8;i++)for(let k=0;k<2;k++)route.push([.07+.86*((i+k)%2),.09+.82*i/7]);
-const clock=()=>new Date().toTimeString().slice(0,8),log=s=>{events.unshift([clock(),s]);events.length=Math.min(events.length,50)},state=()=>trip?'模拟急停':auto?'自动平粮':pointer!==null?'手动驾驶':progress>=1?'作业完成':'已停车';
-function locate(){let v=progress*15,j=Math.min(14,Math.floor(v)),a=route[j],b=route[j+1];x=a[0]+(b[0]-a[0])*(v-j);y=a[1]+(b[1]-a[1])*(v-j);angle=Math.atan2(b[0]-a[0],a[1]-b[1])}
+/* The simulated range sensor holds the private scene. The navigator only gets
+   visible returns in the current local frame. Coordinates are cell centres. */
+function rangeSensor(seed,limits=[22,10],radius=3){
+ let s=seed>>>0;
+ const random=n=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return Math.floor(s/4294967296*n)};
+ const ext=n=>Math.max(3,n-random(Math.ceil(n*.34)));
+ const left=-ext(limits[0]),right=ext(limits[0]),top=-ext(limits[1]),bottom=ext(limits[1]);
+ const inset=2+random(4),cut=1+random(3),flip=random(2),island=3+random(Math.max(1,right-5));
+ const blocked=(x,y)=>x<left||x>right||y<top||y>bottom||
+    (x<left+inset&&(flip?y<top+cut:y>bottom-cut))||
+    (x>=island&&x<=island+1&&y>=-1&&y<=1)||
+    (y>=bottom-1&&x>right-4);
+ return (cx,cy)=>{
+  const readings=[];
+  for(let y=-radius;y<=radius;y++)for(let x=-radius;x<=radius;x++){
+   if(x*x+y*y>radius*radius)continue;
+   let visible=true;
+   for(let i=1,n=2*Math.max(Math.abs(x),Math.abs(y));i<n;i++){
+    const a=Math.round(i*x/n),b=Math.round(i*y/n);
+    if((a!==x||b!==y)&&blocked(cx+a,cy+b)){visible=false;break}
+   }
+   if(visible)readings.push([x,y,blocked(cx+x,cy+y)])
+  }
+  return readings
+ }
+}
+function explorer(scan){
+ const directions=[[1,0],[0,1],[-1,0],[0,-1]],key=(x,y)=>x+','+y;
+ const open=new Map(),wall=new Map(),front=new Set(),visited=new Set();
+ const nav={open,wall,front,visited,cx:0,cy:0,dx:1,dy:0,closed:false,route:[],plans:0,trail:[[0,0]],key};
+ const at=(x,y)=>open.get(key(x,y));
+ function frontier(c){
+  const edge=directions.some(([dx,dy])=>{const k=key(c.x+dx,c.y+dy);return !open.has(k)&&!wall.has(k)});
+  if(edge)front.add(c.k);else front.delete(c.k)
+ }
+ function sense(){
+  const fresh=[],changed=new Set();
+  for(const [a,b,hit] of scan(nav.cx,nav.cy)){
+   const x=nav.cx+a,y=nav.cy+b,k=key(x,y);
+   if(open.has(k)||wall.has(k))continue;
+   const cell={x,y,k};
+   if(hit)wall.set(k,cell);
+   else{open.set(k,cell);fresh.push(cell);changed.add(cell)}
+   for(const [u,v] of directions){const p=at(x+u,y+v);if(p)changed.add(p)}
+  }
+  for(const c of changed)frontier(c);
+  nav.closed=open.size>0&&front.size===0;
+  return fresh
+ }
+ function replan(need=cell=>!visited.has(cell.k),vertical=false,repair=false){
+  const start=at(nav.cx,nav.cy);
+  if(!start)throw Error('起点没有有效测量');
+  const queue=[start],parent=new Map([[start,null]]);
+  const preferred=vertical?1:0;
+  let first=0,stop=1,goal=null;
+  while(first<queue.length&&!goal){
+   let best=-Infinity;
+   for(;first<stop;first++){
+    const curr=queue[first];
+    for(const [dx,dy] of directions){
+     const cell=at(curr.x+dx,curr.y+dy);
+     if(!cell||parent.has(cell))continue;
+     queue.push(cell);parent.set(cell,curr);
+     if(!(nav.closed||repair?need(cell):front.has(cell.k)))continue;
+     const score=(dx*nav.dx+dy*nav.dy)*3+Math.abs(preferred?dy:dx)*2+Number(!visited.has(cell.k));
+     if(score>best){best=score;goal=cell}
+    }
+   }
+   stop=queue.length
+  }
+  const path=[];
+  for(let cell=goal;cell&&cell!==start;cell=parent.get(cell))path.push(cell);
+  nav.route=path.reverse();nav.plans++;
+  return nav.route
+ }
+ function arrive(c){
+  if(!c||c!==at(c.x,c.y)||Math.abs(c.x-nav.cx)+Math.abs(c.y-nav.cy)!==1)throw Error('拒绝进入未观测或不相邻的网格');
+  nav.dx=c.x-nav.cx;nav.dy=c.y-nav.cy;nav.cx=c.x;nav.cy=c.y;
+  nav.trail.push([c.x,c.y]);return sense()
+ }
+ return Object.assign(nav,{sense,replan,arrive,current:()=>at(nav.cx,nav.cy)})
+}
+
+function pilot(vertical=false){
+ const n=explorer(rangeSensor(Date.now()));
+ let offset=0;
+ function next(){n.visited.add(n.current().k);n.replan(undefined,vertical)}
+ n.sense();next();
+ const point=(x,y)=>[.5+x/48,.5+y/24];
+ function step(ds=0){
+  offset+=ds;
+  while(offset>=.5&&n.route.length){offset-=.5;n.arrive(n.route[0]);next()}
+  const target=n.route[0],dx=target?target.x-n.cx:0,dy=target?target.y-n.cy:0;
+  const p=point(n.cx+dx*2*offset,n.cy+dy*2*offset);
+  return [...p,Math.atan2(dx,-dy),n.closed?n.visited.size/n.open.size:0]
+ }
+ function draw(c,w,h,shade){
+  const dot=(p,color)=>{c.fillStyle=color;c.fillRect((.5+(p.x-.5)/48)*w,(.5+(p.y-.5)/24)*h,w/48+.3,h/24+.3)};
+  if(shade)for(let p of n.open.values())dot(p,'#a2dece');
+  for(let p of n.wall.values())dot(p,'#e38e3e');
+ }
+ const known=(x,y)=>n.open.has(n.key(Math.round((x-.5)*48),Math.round((y-.5)*24)));
+ return {n,step,draw,known,track:()=>n.trail.map(([x,y])=>point(x,y)),path:()=>n.route.map(p=>point(p.x,p.y))}
+}
+
+let pilotNav;
+pilotNav=pilot();
+const clock=()=>new Date().toTimeString().slice(0,8),log=s=>{events.unshift([clock(),s]);events.length=Math.min(events.length,50)},state=()=>trip?'模拟急停':auto?(pilotNav.n.closed?'自动平粮':'自主探索'):pointer!==null?'手动驾驶':progress>=1?'作业完成':'已停车';
+function locate(ds=0){[x,y,angle,progress]=pilotNav.step(ds)}
 function release(){pointer=null;f=r=0;if($('.knob'))$('.knob').style.transform='translate(-50%,-50%)'}
 function brake(){auto=false;release()}
 function ui(){
@@ -23,12 +129,12 @@ function ui(){
  let metrics=items=>'<div class="grid">'+items.map(([a,b,c])=>'<div><small>'+a+'</small><div style="display:block"><strong id="'+b+'"></strong><em>'+c+'</em></div></div>').join('')+'</div>';
  let base=metrics([['行驶速度','v','m/s'],['剩余电量','soc','%'],['相对航向','yaw','°']]);
  let body=[
- '<div class="hero"><div class="spread"><div><small>平粮机 01　/　任务进度</small><h1 id="state"></h1></div><b><span id="percent"></span><i>%</i></b></div><div class="track"><div id="bar"></div></div><div class="spread"><small>已覆盖 <span id="area"></span> m²</small><small>总面积 288 m²</small></div></div><section class="panel"><div class="spread"><h2>R3 作业区</h2><small>预设路线 · 相对起点</small></div><canvas id="map"></canvas><div class="spread"><small>实线 已完成　虚线 待作业</small><small>24 × 12 m</small></div>'+controls+'</section><section class="panel">'+base+'</section>',
+ '<div class="hero"><div class="spread"><div><small>平粮机 01　/　任务进度</small><h1 id="state"></h1></div><b><span id="percent"></span><i>%</i></b></div><div class="track"><div id="bar"></div></div><div class="spread"><small>已覆盖 <span id="area"></span> m²</small><small><span id="observed"></span> m²</small></div></div><section class="panel"><div class="spread"><h2>自主探索</h2><small>车载建图 · 橙色为边界</small></div><canvas id="map"></canvas><div class="spread"><small>实线 已完成　虚线 待作业</small><small>24 × 12 m</small></div>'+controls+'</section><section class="panel">'+base+'</section>',
  '<section class="panel">'+label+'<canvas id="map"></canvas>'+base+'</section><section class="panel"><div class="spread"><h2>按住摇杆驾驶</h2><small>松手停车</small></div><div class="pad"><span style="top:10%;left:50%">前进</span><span style="top:90%;left:50%">后退</span><span style="top:50%;left:10%">左</span><span style="top:50%;left:90%">右</span><div class="knob"></div></div><div class="row"><span>限速</span><input aria-label="限速" type="range" min=".1" max=".65" step=".05" value="'+limit+'"><b id="limit"></b></div><p>触碰摇杆接管自动作业。重新开始作业时回到原路线。</p></section>',
  '<h2 class="caption">运行数据</h2><section class="panel">'+label+'<div style="height:18px"></div>'+base+'</section><section class="panel"><div class="spread"><h2>螺旋转速</h2><small>最近 15 秒 · rpm</small></div><canvas id="plot"></canvas><div class="spread"><b style="color:#008875">左轴　<span id="left"></span></b><b style="color:#4466bf">右轴　<span id="right"></span></b></div></section><section class="panel">'+[['俯仰角','pitch','°'],['横滚角','roll','°'],['电池电压','volts',' V'],['驱动温度','temp',' °C'],['累计距离','dist',' m']].map(a=>'<div class="row"><span>'+a[0]+'</span><b><span id="'+a[1]+'"></span>'+a[2]+'</b></div>').join('')+'</section>',
  '<h2 class="caption">会话事件</h2><section class="panel"><h2>本机模拟记录</h2>'+events.map(a=>'<div class="entry"><small>'+a[0]+'</small>'+a[1]+'</div>').join('')+'</section><section class="panel"><h2>关于平粮随行</h2><p>离线演示版 1.0 · 本地生成数据<br>与电脑端独立运行。没有连接机器人，模拟急停不能控制真实设备。</p></section>'][page];
  $('main').innerHTML=top+body;
- if($('#run'))$('#run').onclick=()=>{if(trip)return;auto=!auto;if(auto){if(progress>=1)progress=0;locate()}log(auto?'恢复自动作业':'暂停自动作业');ui()};
+ if($('#run'))$('#run').onclick=()=>{if(trip)return;auto=!auto;if(auto){if(progress>=1){pilotNav=pilot();goDriver?.reset()}locate()}log(auto?'恢复自动作业':'暂停自动作业');ui()};
  if($('#remote'))$('#remote').onclick=()=>go(1);
  if(page===1){
  $('input').oninput=e=>limit=+e.target.value;
@@ -48,16 +154,15 @@ function chart(el){
 }
 function refresh(){
  let v=auto?autoV:f*limit,L=Math.round((v+r*limit)*185+(auto?4*Math.sin(t*2):0)),R=Math.round((v-r*limit)*185+(auto?5*Math.cos(t*1.5):0));
- let m={state:state(),percent:(progress*100).toFixed(1),area:(progress*288).toFixed(1),soc:Math.max(0,Math.round(86-distance*.035)),yaw:Math.round((angle*180/Math.PI%360+360)%360)%360,v:v.toFixed(2),limit:limit.toFixed(2)+' m/s',left:L,right:R,pitch:(Math.sin(t)*1.7).toFixed(1),roll:(Math.cos(t)*1.1).toFixed(1),volts:(24.45-.003*Math.abs(L)).toFixed(2),temp:(38+.05*Math.abs(L)).toFixed(1),dist:distance.toFixed(1)};
+ let m={state:state(),percent:pilotNav.n.closed?(progress*100).toFixed(1):'—',area:(pilotNav.n.visited.size*.25).toFixed(2),observed:(pilotNav.n.closed?'可达 ':'已发现 ')+(pilotNav.n.open.size*.25).toFixed(2),soc:Math.max(0,Math.round(86-distance*.035)),yaw:Math.round((angle*180/Math.PI%360+360)%360)%360,v:v.toFixed(2),limit:limit.toFixed(2)+' m/s',left:L,right:R,pitch:(Math.sin(t)*1.7).toFixed(1),roll:(Math.cos(t)*1.1).toFixed(1),volts:(24.45-.003*Math.abs(L)).toFixed(2),temp:(38+.05*Math.abs(L)).toFixed(1),dist:distance.toFixed(1)};
  for(let k in m)if($('#'+k))$('#'+k).textContent=m[k];
- if($('#bar'))$('#bar').style.width=m.percent+'%';
+ if($('#bar'))$('#bar').style.width=progress*100+'%';
  if(t>=timer){logs.push([L,R]);if(logs.length>150)logs.shift();timer=t+.099}
  if($('#map')){
  let [c,w,h]=chart($('#map'));c.fillStyle='#dcefe7';c.fillRect(0,0,w,h);
  for(let i=0;i<13;i++){c.fillStyle='#c8e3d8';c.fillRect(i*w/12,0,1,h);c.fillRect(0,i*h/6,w,1)}
  const trace=(p,d)=>{c.beginPath();p.forEach(a=>c.lineTo(a[0]*w,a[1]*h));c.setLineDash(d?[4,5]:[]);c.strokeStyle=d?'#7a9d93':'#04836d';c.lineWidth=d?1.5:2.8;c.lineJoin='round';c.stroke()};
- let j=Math.min(14,Math.floor(progress*15)),a=route[j],b=route[j+1],k=progress*15-j;
- trace(route,true);trace(route.slice(0,j+1).concat([[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]]),false);
+ pilotNav.draw(c,w,h,true);trace([[x,y],...pilotNav.path()],true);trace(pilotNav.track().concat([[x,y]]),false);
  c.translate(x*w,y*h);c.rotate(angle);c.beginPath();c.arc(0,0,12,0,Math.PI*2);c.fillStyle='#0e3840';c.fill();c.strokeStyle='white';c.lineWidth=2;c.stroke();c.fillStyle='white';c.beginPath();c.moveTo(0,-8);c.lineTo(6,6);c.lineTo(0,3);c.lineTo(-6,6);c.fill()
  }
  if($('#plot')){
@@ -66,7 +171,7 @@ function refresh(){
  }
 }
 setInterval(()=>{let now=performance.now(),dt=Math.min((now-last)/1000,.25);last=now;t+=dt;
- if(auto){autoV=.38*(goDriver?.step(goRead,x*24,y*12,angle-Math.PI/2)?.ratio||1);let j=Math.min(14,Math.floor(progress*15));progress=Math.min(1,progress+dt*autoV/15/(j%2?1.406:20.64));locate();if(progress===1){brake();log('作业完成');ui()}}
+ if(auto){autoV=.38*(goDriver?.step(goRead,x*24,y*12,angle-Math.PI/2)?.ratio||1);locate(dt*autoV);if(progress===1){brake();log('作业完成');ui()}}
  else{angle+=r*dt*1.6;x=Math.max(.045,Math.min(.955,x+Math.sin(angle)*f*dt*limit/24));y=Math.max(.09,Math.min(.91,y-Math.cos(angle)*f*dt*limit/12))}
  distance+=dt*Math.abs(auto?autoV:f*limit);refresh()
 },100);

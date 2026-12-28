@@ -1,6 +1,6 @@
 'use strict';
 const $=q=>document.querySelector(q), app=$('#app'), nav=$('#nav'),menu=$('#menu');
-const pages={work:'机器人作业',console:'综合控制台',go:'平粮随行',twin:'数字孪生',vision:'三维视觉'};
+const pages={work:'自主探索',console:'综合控制台',go:'平粮随行',twin:'数字孪生',vision:'三维视觉'};
 const picker=$('#choose'),variants=$('#variants'),choices=[...variants.querySelectorAll('button')];
 let chosen='standard';
 function applyModel(id){
@@ -43,7 +43,7 @@ function route(){
  document.title=(inside?pages[id]:'R3 平粮机器人')+' · 禾境机器人';
  app.replaceChildren();
  if(inside){
-  const frame=document.createElement('iframe');frame.title=pages[id];frame.src=id+'.html?v=3';frame.allowFullscreen=true;
+  const frame=document.createElement('iframe');frame.title=pages[id];frame.src=id+'.html?v=4';frame.allowFullscreen=true;
   frame.onload=()=>applyModel(chosen);
   app.appendChild(frame)
  }else {if(document.fullscreenElement)document.exitFullscreen();draw()}
@@ -102,12 +102,12 @@ function draw(){
   }else if(el.id==='paths'){
    const map=(u,v)=>[148+u*125-v*107,8+u*50+v*59];
    for(let k=9;k>=0;k--){c.beginPath();for(const [i,j] of [[0,0],[1,0],[1,1],[0,1]]){const [x,y]=map(i,j);c.lineTo(x,y+k)}c.fillStyle=k?'#4e82de':'#83b8fd';c.fill()}
-   const line=[];
+   const line=[[.48,.53],[.75,.53],[.75,.36],[.5,.36],[.5,.18],[.24,.18],[.24,.62],[.44,.62],[.44,.81],[.65,.81],[.65,.68]].map(([u,v])=>map(u,v));
    for(let i=0;i<=10;i++){
     stroke([map(0,i/10),map(1,i/10)],'#e9ffff6b');stroke([map(i/10,0),map(i/10,1)],'#e9ffff6b');
-    if(i<8)line.push(map(i%2?.9:.1,(i+1)/9),map(i%2?.1:.9,(i+1)/9))
+
    }
-   stroke(line,'#eaf9ff',2);stroke(line.slice(0,9),'#104ade',3);const [x,y]=line[8];disk(x,y,12,'#1647db33');disk(x,y,7,'white');disk(x,y,4.8,'#1156e8')
+   stroke(line,'#eaf9ff',2);stroke(line.slice(0,9),'#104ade',3);const [x,y]=line[8];disk(x,y,22,'#1647db33');disk(x,y,7,'white');disk(x,y,4.8,'#1156e8')
   }else{
    for(let y=0;y<32;y++)for(let x=0;x<52;x++){
     const z=32*Math.exp(-(((x-29)/9)**2+((y-13)/12)**2))+16*Math.sin(x*.16+y*.11)+8*Math.cos(x*.29-y*.05);

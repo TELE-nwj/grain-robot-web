@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none';"><script>window.errorsDemo=[];window.addEventListener("error",e=>errorsDemo.push(e.message));window.addEventListener("load",()=>window.readyStateDemo="READY")</script><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'">
-<meta name="viewport" content="width=device-width,initial-scale=1"><script src="nivra.js"></script><title>平粮机器人 · 三维数字孪生与算法仿真</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><script src="nivra.js?v=3"></script><title>平粮机器人 · 三维数字孪生与算法仿真</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark;--line:#233c50;--teal:#45e0be;--muted:#92abbf;--blue:#78beff}
@@ -72,18 +72,18 @@ body{min-width:0}header{height:48px;padding-inline:14px}.brand strong,.brand svg
 <article>
 <div class="metrics">
 <div class="metric">作业覆盖率<svg viewBox="0 0 24 24"><path d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15 M7 12 11 16 17 8"/></svg><div><b id="covered">0.0</b>%</div></div>
-<div class="metric" title="全部区域粮面高度的总体标准差，越小越平整">高度标准差<svg viewBox="0 0 24 24"><path d="M2 8Q5 4 9 8T17 8L22 6 M2 14Q5 10 9 14T17 14L22 12 M2 20H22"/></svg><div><b id="sigma">–</b>cm</div></div>
+<div class="metric" title="已观测区域高度的标准差，越小越平整">观测标准差<svg viewBox="0 0 24 24"><path d="M2 8Q5 4 9 8T17 8L22 6 M2 14Q5 10 9 14T17 14L22 12 M2 20H22"/></svg><div><b id="sigma">–</b>cm</div></div>
 <div class="metric">行驶里程<svg viewBox="0 0 24 24"><path d="M8 5H17A3.5 3.5 0 0 1 17 12H7A3.5 3.5 0 0 0 7 19H16"/><circle cx="5" cy="5" r="3"/><circle cx="19" cy="19" r="3"/></svg><div><b id="distance">0.0</b>m</div></div>
 <div class="metric">仿真用时<svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M9 2H15 M12 2V6 M12 14 16 10"/></svg><div><b id="time">00:00</b></div></div>
 </div>
 <section id="stage">
 <div id="viewport"></div>
-<div class="row"><div class="title"><svg viewBox="0 0 24 24"><path d="M12 2 22 7 12 12 2 7Z M2 12 12 17 22 12 M2 17 12 22 22 17"/></svg>粮面高程图 <span id="state">待启动</span></div>
+<div class="row"><div class="title"><svg viewBox="0 0 24 24"><path d="M12 2 22 7 12 12 2 7Z M2 12 12 17 22 12 M2 17 12 22 22 17"/></svg>沿途建图 <span id="state">待启动</span></div>
 <div class="tabs" id="views"><button class="on">三维总览</button><button>正俯视</button><button>近距跟随</button></div></div>
-<div id="hint">10 m × 6 m　·　拖动旋转，滚轮缩放，双击复位</div>
+<div id="hint">灰色未观测　·　拖动旋转，滚轮缩放，双击复位</div>
 <div class="row bottom"><div class="legend">相对高度 <span>−30</span><div class="ramp"></div><span>+30 cm</span></div><div class="legend"><label><input id="path" type="checkbox" checked>规划路径</label><label><input id="track" type="checkbox" checked>行驶轨迹</label></div></div>
 </section>
-<section id="pose"><div>X 坐标<span id="px"></span></div><div>Z 坐标<span id="pz"></span></div><div title="从 +Z 转向 +X 为正">航向角<span id="yaw"></span></div><div>实际速度<span id="velocity"></span></div><div>当前高差<span id="height"></span></div></section>
+<section id="pose"><div>相对 X<span id="px"></span></div><div>相对 Z<span id="pz"></span></div><div title="从 +Z 转向 +X 为正">航向角<span id="yaw"></span></div><div>实际速度<span id="velocity"></span></div><div>当前高差<span id="height"></span></div></section>
 </article>
 <aside>
 <section class="controls">
@@ -6291,16 +6291,14 @@ const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
 const nx=100,nz=60, N=nx*nz, heights=new Float64Array(N),seen=new Uint8Array(N);
 const idx=(i,j)=>clamp(j,0,nz-1)*nx+clamp(i,0,nx-1);
 function at(x,z){
- const u=10*x+49.5,v=10*z+29.5,i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j;
- return (1-b)*((1-a)*heights[idx(i,j)]+a*heights[idx(i+1,j)])+b*((1-a)*heights[idx(i,j+1)]+a*heights[idx(i+1,j+1)]);
+const u=10*x+49.5,v=10*z+29.5,i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j;
+ return (1-b)*((1-a)*localHeights[idx(i,j)]+a*localHeights[idx(i+1,j)])+b*((1-a)*localHeights[idx(i,j+1)]+a*localHeights[idx(i+1,j+1)]);
 }
+const localHeights=new Float64Array(N).fill(NaN);
+function senseTwin(x,z){const cx=(x+5)*10,cz=(z+3)*10;for(let j=Math.max(0,Math.floor(cz)-15);j<Math.min(nz,cz+15);j++)for(let i=Math.max(0,Math.floor(cx)-15);i<Math.min(nx,cx+15);i++){if((i+.5-cx)**2+(j+.5-cz)**2<=225)localHeights[idx(i,j)]=heights[idx(i,j)]}}
 const twinDriver=window.Nivra?.driver(),twinRead=(x,y)=>100*at(x,y);
 let s,manual=false,keys={},view=0,dirty=true;
-function stats(){
- let sum=0,sq=0;
- for(let h of heights){sum+=h;sq+=h*h}
- return 100*Math.sqrt(Math.max(0,sq/N-(sum/N)**2))
-}
+function stats(){let n=0,total=0,sum=0;for(const h of localHeights)if(Number.isFinite(h)){total+=h;sum+=h*h;n++}return n?100*Math.sqrt(Math.max(0,sum/n-(total/n)**2)):0}
 function reset(){
  twinDriver?.reset();
  let kind=$('ground').selectedIndex,total=0;
@@ -6320,7 +6318,7 @@ function reset(){
    route.push(vertical?[step,-2.5*t]:[4.5*t,-step])
   }
  }
- let initial=stats();
+ localHeights.fill(NaN);senseTwin(...route[0]);let initial=Math.max(.01,stats());
  s={x:route[0][0],z:route[0][1],yaw:vertical?pi:pi/2,route,next:1,time:0,distance:0,covered:0,initial,history:[[0,initial]],trail:[route[0]],speed:0,left:0,right:0,running:false,done:false};
  keys={};dirty=true
 }
@@ -6351,7 +6349,7 @@ function tick(dt){
  s.left+=(ds-.324*rot)*12/grip;s.right-=(ds+.324*rot)*12/grip;
  s.x=x;s.z=z;s.speed=step/dt;s.distance+=step;
  if(step>0){
-  sweep(step);dirty=true;
+  sweep(step);senseTwin(x,z);dirty=true;
   let last=s.trail.at(-1);
   if(Math.hypot(last[0]-x,last[1]-z)>.05)s.trail.push([x,z])
  }
@@ -6363,7 +6361,7 @@ const small=document.createElement('canvas');small.width=nx;small.height=nz;
 const ink=small.getContext('2d'),pixels=ink.createImageData(nx,nz);
 function paint(){
  for(let i=0;i<N;i++){
-  let t=clamp((heights[i]+.3)/.15,0,3.9999),k=Math.floor(t);
+  if(!Number.isFinite(localHeights[i])){pixels.data.set([124,145,165,255],4*i);continue}let t=clamp((localHeights[i]+.3)/.15,0,3.9999),k=Math.floor(t);
   for(let l=0;l<3;l++)pixels.data[4*i+l]=colors[k][l]*(1-t+k)+colors[k+1][l]*(t-k);
   pixels.data[4*i+3]=255
  }
@@ -6442,7 +6440,7 @@ function draw(){
   paint();
   if(three){
    const pos=geo.attributes.position;
-   for(let k=0;k<pos.count;k++)pos.setY(k,at(pos.getX(k),pos.getZ(k)));
+   for(let k=0;k<pos.count;k++)pos.setY(k,at(pos.getX(k),pos.getZ(k))||0);
    pos.needsUpdate=true;geo.computeVertexNormals();texture.needsUpdate=true
   }
   dirty=false;repaint=true
@@ -6470,14 +6468,14 @@ function plot(value){
  const el=$('trend'),w=el.clientWidth,h=el.clientHeight;
  el.width=w*2;el.height=h*2;
  const c=el.getContext('2d');c.scale(2,2);c.font='11px Segoe UI';c.fillStyle='#92abbf';
- c.fillText(s.initial.toFixed(1)+' cm',0,11);c.fillText('0',0,h-16);c.fillText('0 s',45,h-1);
+ const ymax=Math.max(1,s.initial,value,...s.history.map(row=>row[1]));c.fillText(ymax.toFixed(1)+' cm',0,11);c.fillText('0',0,h-16);c.fillText('0 s',45,h-1);
  const end=Math.max(10,Math.ceil(s.time));
  c.textAlign='right';c.fillText(end+' s',w,h-1);
  for(let t of [8,h-19]){c.fillStyle='#284358';c.fillRect(45,t,w-45,1)}
  c.beginPath();
  let x=45;
  for(let [time,v] of [...s.history,[s.time,value]]){
-  x=45+time/end*(w-46);c.lineTo(x,8+(1-v/s.initial)*(h-27))
+  x=45+time/end*(w-46);c.lineTo(x,8+(1-v/ymax)*(h-27))
  }
  c.strokeStyle='#45e0be';c.lineWidth=2;c.stroke();
  c.lineTo(x,h-18);c.lineTo(45,h-18);c.fillStyle='#2feabb22';c.fill()
@@ -6486,12 +6484,12 @@ function text(id,v){const el=$(id);if(el.textContent!==v)el.textContent=v}
 function update(){
  const sigma=stats(),pad=n=>String(Math.floor(n)).padStart(2,'0');
  text('covered',(s.covered/N*100).toFixed(1));text('sigma',sigma.toFixed(2));text('distance',s.distance.toFixed(2));
- text('time',pad(s.time/60)+':'+pad(s.time%60));text('px',s.x.toFixed(2)+' m');text('pz',s.z.toFixed(2)+' m');
- $('speed').labels[0].textContent=manual?'指令速度':twinDriver?'速度上限 · Nivra 1.0':'指令速度';
+ text('time',pad(s.time/60)+':'+pad(s.time%60));text('px',(s.x-s.route[0][0]).toFixed(2)+' m');text('pz',(s.z-s.route[0][1]).toFixed(2)+' m');
+ $('speed').labels[0].textContent=manual?'指令速度':window.Nivra?.enabled?'速度上限 · '+Nivra.name:'指令速度';
  text('yaw',((s.yaw*180/pi%360+360)%360).toFixed(1)+'°');text('velocity',(s.running?s.speed:0).toFixed(2)+' m/s');text('height',(at(s.x,s.z)*100).toFixed(1)+' cm');
  text('state',s.done?'路径完成':s.running?(manual?'手动驾驶':'自动运行'):s.time?'已暂停':'待启动');
  $('state').style.color=s.running||s.done?'var(--teal)':'';
- text('improve','标准差下降 '+((1-sigma/s.initial)*100).toFixed(1)+'%');
+ text('improve','观测 '+(localHeights.filter(Number.isFinite).length/100).toFixed(1)+' m²');
  text('summary',manual?'长按 WASD 或方向按钮驾驶，松开即停。':'已扫过 '+(s.covered/100).toFixed(2)+' / 60 m²　·　第 '+Math.min(Math.ceil(s.next/2),s.route.length/2)+' / '+s.route.length/2+' 条作业带');
  text('go',s.running?'Ⅱ　暂停仿真':s.done?'重新运行':s.time?'▶　继续仿真':'▶　启动仿真');
  plot(sigma)

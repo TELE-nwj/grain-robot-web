@@ -1,6 +1,34 @@
 'use strict';
 const $=q=>document.querySelector(q), app=$('#app'), nav=$('#nav'),menu=$('#menu');
 const pages={work:'机器人作业',console:'综合控制台',go:'平粮随行',twin:'数字孪生',vision:'三维视觉'};
+const picker=$('#choose'),variants=$('#variants'),choices=[...variants.querySelectorAll('button')];
+let chosen='standard';
+function applyModel(id){
+ const item=choices.find(b=>b.dataset.model===id)||choices[0];
+ chosen=item.dataset.model;
+ for(const b of choices)b.setAttribute('aria-checked',String(b===item));
+ picker.querySelector('b').textContent=item.querySelector('b').textContent;
+ picker.setAttribute('aria-label','选择自动行驶模型，当前为'+picker.textContent);
+ try{localStorage.setItem('r3-driving-model',chosen)}catch{}
+ try{app.firstChild?.contentWindow?.Nivra?.choose(chosen)}catch{}
+}
+try{chosen=localStorage.getItem('r3-driving-model')||chosen}catch{}
+applyModel(chosen);
+function showChoices(open){
+ variants.hidden=!open;picker.setAttribute('aria-expanded',String(open));
+ if(open){toggle(false);variants.querySelector('[aria-checked=true]').focus()}
+}
+picker.onclick=()=>showChoices(variants.hidden);
+for(const item of choices)item.onclick=()=>{applyModel(item.dataset.model);showChoices(false);picker.focus()};
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.modelSelect'))showChoices(false)});
+window.addEventListener('blur',()=>showChoices(false));
+document.addEventListener('keydown',e=>{
+ if(variants.hidden)return;
+ if(e.key==='Escape'||e.key==='Tab'){showChoices(false);picker.focus()}
+ else if(['ArrowDown','ArrowUp'].includes(e.key)){
+  e.preventDefault();choices[(choices.indexOf(document.activeElement)+(e.key==='ArrowUp'?2:1))%3].focus()
+ }
+});
 function toggle(open){nav.classList.toggle('open',open);menu.setAttribute('aria-expanded',String(open))}
 menu.onclick=()=>toggle(!nav.classList.contains('open'));
 document.addEventListener('click',e=>{if(!menu.contains(e.target))toggle(false)});
@@ -15,7 +43,8 @@ function route(){
  document.title=(inside?pages[id]:'R3 平粮机器人')+' · 禾境机器人';
  app.replaceChildren();
  if(inside){
-  const frame=document.createElement('iframe');frame.title=pages[id];frame.src=id+'.html';frame.allowFullscreen=true;
+  const frame=document.createElement('iframe');frame.title=pages[id];frame.src=id+'.html?v=3';frame.allowFullscreen=true;
+  frame.onload=()=>applyModel(chosen);
   app.appendChild(frame)
  }else {if(document.fullscreenElement)document.exitFullscreen();draw()}
  window.scrollTo(0,0)

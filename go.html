@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#102d31"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:"><script src="nivra.js"></script><title>平粮随行</title>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#102d31"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:"><script src="nivra.js?v=3"></script><title>平粮随行</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font:14px system-ui,"Microsoft YaHei",sans-serif;background:#eaf0ee;color:#163334;--green:#007865;--soft:#687d7b;font-variant-numeric:tabular-nums;overscroll-behavior:none}
 #app{max-width:580px;margin:auto;min-height:100vh;background:#f2f6f5;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
@@ -7,8 +7,8 @@ header,nav,.flex,.spread,.row{display:flex;align-items:center;gap:10px}.spread,h
 </style></head><body><div id="app"><header><div class="flex"><svg class="mark" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M2 9 16 2 30 9 16 16Z M2 16 16 23 30 16 M2 23 16 30 30 23"/></svg>平粮随行<span class="pill">离线演示</span></div><button class="stop" id="stop">模拟急停</button></header><main></main><nav></nav></div>
 <script>
 const $=s=>document.querySelector(s),names=['总览','遥控','数据','事件'],icons=['M3 3h7v8H3z M14 3h7v4h-7z M3 15h7v6H3z M14 11h7v10h-7z','M7 6h10q3 0 4 5l1 7q-1 4-6-2H8q-5 6-6 2l1-7q1-5 4-5 M6 11h4 M8 9v4 M15 12h1 M18 10h1','M2 12h5l3-8 4 16 3-8h5','M5 3h14v18H5z M9 8h6 M9 12h6 M9 16h4'];
-const goDriver=window.Nivra?.driver(),goRead=(x,y)=>14*Math.sin(.85*x+.3*y)+8*Math.cos(.6*x-1.6*y);let autoV=.38;
-let page=0,trip=false,auto=true,progress=.432,t=0,x=.5,y=.5,angle=0,f=0,r=0,limit=.4,pointer=null,last=performance.now(),events=[],distance=70,route=[],logs=[],timer=0;
+const goDriver=window.Nivra?.driver(),goRead=(x,y)=>14*Math.sin(.85*x+.3*y)+8*Math.cos(.6*x-1.6*y);let autoV=.38;window.addEventListener('drivechange',()=>log('行驶策略 · '+Nivra.name));
+let page=0,trip=false,auto=true,progress=0,t=0,x=.5,y=.5,angle=0,f=0,r=0,limit=.4,pointer=null,last=performance.now(),events=[],distance=0,route=[],logs=[],timer=0;
 for(let i=0;i<8;i++)for(let k=0;k<2;k++)route.push([.07+.86*((i+k)%2),.09+.82*i/7]);
 const clock=()=>new Date().toTimeString().slice(0,8),log=s=>{events.unshift([clock(),s]);events.length=Math.min(events.length,50)},state=()=>trip?'模拟急停':auto?'自动平粮':pointer!==null?'手动驾驶':progress>=1?'作业完成':'已停车';
 function locate(){let v=progress*15,j=Math.min(14,Math.floor(v)),a=route[j],b=route[j+1];x=a[0]+(b[0]-a[0])*(v-j);y=a[1]+(b[1]-a[1])*(v-j);angle=Math.atan2(b[0]-a[0],a[1]-b[1])}
@@ -18,12 +18,12 @@ function ui(){
  $('nav').innerHTML=names.map((n,i)=>'<button class="'+(page===i?'on':'')+'" data-tab="'+i+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[i]+'"/></svg>'+n+'</button>').join('');
  $('#stop').textContent=trip?'解除急停':'模拟急停';
  let top=trip?'<div class="warning">模拟驱动已锁定，解除后仍保持停车</div>':'';
- let label='<div class="spread"><h2>R3 作业区</h2><span class="tab" id="state"></span></div>';
+ let label='<div class="spread"><h2>起点相对轨迹</h2><span class="tab" id="state"></span></div>';
  let controls='<div class="flex play"><button class="primary" id="run" '+(trip?'disabled':'')+'>'+(auto?'暂停作业':progress>=1?'重新作业':'开始作业')+'</button><button id="remote">手动遥控</button></div>';
  let metrics=items=>'<div class="grid">'+items.map(([a,b,c])=>'<div><small>'+a+'</small><div style="display:block"><strong id="'+b+'"></strong><em>'+c+'</em></div></div>').join('')+'</div>';
  let base=metrics([['行驶速度','v','m/s'],['剩余电量','soc','%'],['相对航向','yaw','°']]);
  let body=[
- '<div class="hero"><div class="spread"><div><small>平粮机 01　/　任务进度</small><h1 id="state"></h1></div><b><span id="percent"></span><i>%</i></b></div><div class="track"><div id="bar"></div></div><div class="spread"><small>已覆盖 <span id="area"></span> m²</small><small>总面积 288 m²</small></div></div><section class="panel"><div class="spread"><h2>R3 作业区</h2><small>往返路线 · 模拟地图</small></div><canvas id="map"></canvas><div class="spread"><small>实线 已完成　虚线 待作业</small><small>24 × 12 m</small></div>'+controls+'</section><section class="panel">'+base+'</section>',
+ '<div class="hero"><div class="spread"><div><small>平粮机 01　/　任务进度</small><h1 id="state"></h1></div><b><span id="percent"></span><i>%</i></b></div><div class="track"><div id="bar"></div></div><div class="spread"><small>已覆盖 <span id="area"></span> m²</small><small>总面积 288 m²</small></div></div><section class="panel"><div class="spread"><h2>R3 作业区</h2><small>预设路线 · 相对起点</small></div><canvas id="map"></canvas><div class="spread"><small>实线 已完成　虚线 待作业</small><small>24 × 12 m</small></div>'+controls+'</section><section class="panel">'+base+'</section>',
  '<section class="panel">'+label+'<canvas id="map"></canvas>'+base+'</section><section class="panel"><div class="spread"><h2>按住摇杆驾驶</h2><small>松手停车</small></div><div class="pad"><span style="top:10%;left:50%">前进</span><span style="top:90%;left:50%">后退</span><span style="top:50%;left:10%">左</span><span style="top:50%;left:90%">右</span><div class="knob"></div></div><div class="row"><span>限速</span><input aria-label="限速" type="range" min=".1" max=".65" step=".05" value="'+limit+'"><b id="limit"></b></div><p>触碰摇杆接管自动作业。重新开始作业时回到原路线。</p></section>',
  '<h2 class="caption">运行数据</h2><section class="panel">'+label+'<div style="height:18px"></div>'+base+'</section><section class="panel"><div class="spread"><h2>螺旋转速</h2><small>最近 15 秒 · rpm</small></div><canvas id="plot"></canvas><div class="spread"><b style="color:#008875">左轴　<span id="left"></span></b><b style="color:#4466bf">右轴　<span id="right"></span></b></div></section><section class="panel">'+[['俯仰角','pitch','°'],['横滚角','roll','°'],['电池电压','volts',' V'],['驱动温度','temp',' °C'],['累计距离','dist',' m']].map(a=>'<div class="row"><span>'+a[0]+'</span><b><span id="'+a[1]+'"></span>'+a[2]+'</b></div>').join('')+'</section>',
  '<h2 class="caption">会话事件</h2><section class="panel"><h2>本机模拟记录</h2>'+events.map(a=>'<div class="entry"><small>'+a[0]+'</small>'+a[1]+'</div>').join('')+'</section><section class="panel"><h2>关于平粮随行</h2><p>离线演示版 1.0 · 本地生成数据<br>与电脑端独立运行。没有连接机器人，模拟急停不能控制真实设备。</p></section>'][page];
@@ -70,5 +70,5 @@ setInterval(()=>{let now=performance.now(),dt=Math.min((now-last)/1000,.25);last
  else{angle+=r*dt*1.6;x=Math.max(.045,Math.min(.955,x+Math.sin(angle)*f*dt*limit/24));y=Math.max(.09,Math.min(.91,y-Math.cos(angle)*f*dt*limit/12))}
  distance+=dt*Math.abs(auto?autoV:f*limit);refresh()
 },100);
-locate();log('自动平粮演示已启动'+(goDriver?' · Nivra 1.0':''));ui()
+locate();log('以起点为原点 · '+(window.Nivra?.name||'固定速度'));ui()
 </script></body></html>

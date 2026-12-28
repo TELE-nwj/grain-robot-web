@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none';"><meta name="viewport" content="width=device-width,initial-scale=1"><script src="nivra.js"></script><title>平粮机器人控制台</title><style>*{box-sizing:border-box}body{margin:0;color:#172f43;font:14px/1.5 "Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;display:flex;height:100vh;background:#edf2f6;--teal:#007e72;--line:#dce5ea;--muted:#596e81;--nav:#102839;--blue:#3d75d6;--gap:16px;--pad:20px;font-variant-numeric:tabular-nums;overflow:hidden}
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none';"><meta name="viewport" content="width=device-width,initial-scale=1"><script src="nivra.js?v=3"></script><title>平粮机器人控制台</title><style>*{box-sizing:border-box}body{margin:0;color:#172f43;font:14px/1.5 "Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;display:flex;height:100vh;background:#edf2f6;--teal:#007e72;--line:#dce5ea;--muted:#596e81;--nav:#102839;--blue:#3d75d6;--gap:16px;--pad:20px;font-variant-numeric:tabular-nums;overflow:hidden}
 ::selection{background:#a4eadd;color:#102839}button,input,select{font:inherit;color:inherit;accent-color:var(--teal)}button,select{cursor:pointer;background:white;border:1px solid #cddbe3;border-radius:7px;min-height:34px;padding:6px 12px;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;transition:background .16s}button:hover,select:hover{background:#eaf5f4;border-color:#74beba}button:active{transform:translateY(1px)}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #37c7b6;outline-offset:2px}button:disabled{opacity:.48;cursor:not-allowed}button svg,svg.ico{flex:none;vertical-align:middle}b,strong{font-weight:600}.row,.spread,.tools,.hd,.legend,header,footer,.line,.nav,.brand,.tag,.log{display:flex;align-items:center;gap:10px}.spread,.hd,.line{justify-content:space-between}.grow{flex:1;min-width:0}small,.muted{color:var(--muted);font-size:12px}h1,h2,h3,p{margin:0}h1{font-size:21px;white-space:nowrap;letter-spacing:.25px}h2{font-size:16px;line-height:1.6}h3{font-size:14px}p{font-size:13px;line-height:1.8;color:var(--muted)}.mono,time,pre{font-family:Consolas,monospace;font-variant-numeric:tabular-nums}aside{width:191px;flex:none;display:flex;flex-direction:column;background:var(--nav);color:#cee0ea;overflow:auto;padding:0 12px}.brand{height:76px;min-height:66px;padding:0 7px;font-size:17px;font-weight:700;color:white;line-height:1.35;letter-spacing:.4px}.brand svg{width:34px;height:34px;flex:none}.brand small{display:block;color:#9eb6c4;font-size:11px;font-weight:500;letter-spacing:1.1px;margin-top:3px}.nav{width:100%;background:none;border:0;color:#cee0ea;justify-content:flex-start;gap:13px;font-size:14px;min-height:40px;padding:9px 14px;margin:2px 0}.nav:hover{background:#1b3b4d}.nav.active{background:#087b74;color:#fff;font-weight:600}.nav.active svg{color:#b5fff1}.group{font-size:11px;color:#91abba;letter-spacing:1.8px;margin:17px 14px 7px}.sidefoot{margin-top:auto;padding:14px 8px 18px;border-top:1px solid #2b4354;font-size:13px;color:white}.sidefoot small{color:#a2beca;display:block;margin-top:4px}.sidefoot svg{color:#48c9ba}main{flex:1;min-width:0;display:flex;flex-direction:column}header{height:68px;flex:none;padding:0 var(--pad);background:white;border-bottom:1px solid var(--line);gap:17px}header .tag{margin-left:0}.tag{border-radius:5px;color:#04685e;background:#e3f5ef;font-size:12px;padding:4px 9px;gap:6px;white-space:nowrap}.demo{color:#945208;background:#fff1d4}.simstop{color:#fff;background:#ca3b41;border-color:#bb363a;font-weight:600;padding:8px 15px}.simstop:hover{background:#ac232c;border-color:#ac232c}.primary{background:var(--teal);border-color:var(--teal);color:white}.primary:hover{background:#00665d}.text{background:transparent;color:var(--teal);border:0;padding:3px;font-size:13px;min-height:26px;gap:3px}.icon{width:32px;height:32px;min-height:0;padding:0}.busy{background:#ffe6e3;color:#aa292d}.clock{font-size:15px;color:#3a5064}.tiny{font-size:12px}.space{flex:1}.sep{width:1px;height:19px;background:#d9e3e9}
 article{overflow:auto;flex:1;padding:var(--pad);min-height:0;scrollbar-gutter:stable both-edges;scrollbar-width:thin;scrollbar-color:#b7cad4 transparent}article,aside{scrollbar-gutter:auto}footer{height:37px;flex:none;border-top:1px solid var(--line);background:white;color:#4b6273;font-size:12px;padding:0 var(--pad);gap:13px;white-space:nowrap}footer .text{font-size:12px}.home,.split,.stack,.grid3,.grid2{display:grid;gap:var(--gap);min-width:0}.home{height:100%;min-height:596px;grid-template-rows:minmax(348px,1.52fr) minmax(232px,1fr)}.split{grid-template-columns:minmax(0,1.5fr) minmax(345px,1fr)}.bottom{grid-template-columns:1.4fr 1fr .85fr}.panel{background:white;border-radius:12px;border:1px solid #dbe5ea;box-shadow:0 2px 4px #18355004;min-width:0;display:flex;flex-direction:column;position:relative;overflow:hidden;padding:16px 19px}.hd{margin-bottom:14px;min-height:27px}.hd .row{gap:8px}.titleicon{color:var(--teal)}.legend{font-size:12px;color:#546878;gap:15px}.dot{width:8px;height:8px;background:#079d8b;display:inline-block;border-radius:100%;margin-right:6px;vertical-align:1px}.led{width:7px;height:7px;border-radius:50%;background:currentColor}.stage{padding:0;color:#fff;background:radial-gradient(ellipse at 50% 54%,#325269,#17364c 55%,#10293f);border-color:#183448;isolation:isolate}.stage .hd{position:absolute;top:17px;left:20px;right:20px;z-index:1;pointer-events:none}.stage .hd button,.stage .tools{pointer-events:auto}.stage .hd .titleicon{color:#58dbc4}.stage .hd button{color:#ebf8ff;background:#23465c;border:1px solid #416073;min-height:30px;padding:5px 9px}.stage .hd button:hover,.stage .hd button.sel{background:#176e70;color:white}.stage .tools{gap:6px}.stage canvas{display:block;width:100%;height:100%}.robot{position:absolute;inset:23px 0 53px}.stage .statusbar{display:flex;position:absolute;bottom:0;left:0;right:0;padding:12px 0 14px;background:#0c23358c;border-top:1px solid #45637875}.statusbar>div{flex:1;padding-left:5%;line-height:1.35}.statusbar>div+div{border-left:1px solid #416074}.statusbar small{color:#b2cbd8;display:block;font-size:12px;margin-bottom:3px}.statusbar strong{font-size:22px;font-weight:600}.statusbar em{font-style:normal;font-size:12px;color:#c2d9e2;margin-left:5px}.stage .badge{position:absolute;bottom:88px;left:20px;color:#81eed5;font-size:12px}.stage .badge .dot{background:currentColor}.axis{position:absolute;right:20px;bottom:86px;font-size:11px;color:#bdd4e3}.stage.full{position:fixed;inset:10px;z-index:9;box-shadow:0 0 0 30px #0f2235a1}.mapPane{position:relative;min-height:113px;overflow:hidden;border-radius:6px;background:#eaf4ef;flex:1}.mapPane canvas,.graph canvas,.dial canvas,.terrain canvas{width:100%;height:100%;position:absolute;inset:0}.mapPane .tag{position:absolute;top:10px;left:10px;background:#fff;color:#254558;box-shadow:0 2px 4px #172e4620}.task{display:flex;align-items:center;gap:16px;margin-top:13px}.task strong{font-size:23px;color:var(--teal);line-height:1.2}.task .tiny{color:#506677}.task button{height:36px}.track{border-radius:9px;background:#e5eeee;height:7px;overflow:hidden;margin:8px 0}.track i{height:100%;display:block;background:#079987;border-radius:9px}.rangeLegend{display:flex;align-items:center;gap:7px;color:#526678;font-size:11px;margin-top:8px}.scale{background:linear-gradient(90deg,#397cd2,#52c4ce,#8cd9b0,#f4da76,#e89754);width:78px;height:7px;border-radius:2px}.graph{position:relative;flex:1;min-height:94px;margin-top:8px}.values{display:flex;gap:28px;align-items:baseline}.values strong{color:#152f46;font-size:22px}.values span{font-size:13px;color:#516375}.line{min-height:34px;border-bottom:1px solid #edf1f4;gap:8px;font-size:13px}.line:last-child{border:0}.line>span:first-child{color:#536a7b}.line b{white-space:nowrap;font-size:14px}.statlist{display:flex;flex-direction:column;flex:1;justify-content:space-evenly}.statlist .line{flex:1}.green{color:#007f70!important}.red{color:#bb3333!important}.dials{display:flex;align-items:center;justify-content:space-around;flex:1}.dial{text-align:center;min-width:0;flex:1}.dial>div{aspect-ratio:1;max-height:106px;max-width:94%;margin:2px auto 6px;position:relative}.dial strong{font-size:19px;display:block}.dial span{display:block;font-size:12px;color:#4e6474}.battery{display:flex;align-items:center;gap:13px;margin:4px 0 9px}.battery strong{font-size:26px}.battery>div{border:2px solid #129482;border-radius:5px;height:26px;padding:3px;width:64px;position:relative;display:flex;gap:2px}.battery>div:after{content:'';position:absolute;width:4px;height:10px;background:#129482;right:-6px;top:6px;border-radius:0 2px 2px 0}.battery i{flex:1;background:#13a891;border-radius:1px}.battery i.empty{background:#dfeae8}
 .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid3{grid-template-columns:repeat(3,minmax(0,1fr))}.page{min-height:100%;display:flex;flex-direction:column;gap:var(--gap)}.page>.split,.page>.grid2{flex:1}.page .stage{min-height:380px}.page .graph{min-height:180px}.page .mapPane,.terrain{min-height:272px;flex:1;position:relative}.terrain{border-radius:7px;background:#122b40;overflow:hidden}.page .panel:not(.stage){padding:20px}.form{display:grid;gap:14px}.form label{display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:13px;color:#465f74}.form select{min-width:130px}.form input[type=range]{min-width:0;width:50%}.form output{min-width:55px;text-align:right;font-weight:600;color:var(--teal)}.form label>span{min-width:85px}.heading{padding:0 2px}.heading h2{font-size:18px}.heading p{margin-top:3px}.strip{padding:12px 16px;border-radius:8px;background:#dfefef;color:#22655f;font-size:13px}.strip.danger{background:#ffebe7;color:#ad3235}.pad{display:grid;align-self:center;gap:7px;grid-template-columns:repeat(3,66px);margin:15px auto;user-select:none}.pad button{height:55px;touch-action:none;font-size:14px;background:#f3f7fa}.pad button.hold{background:#008477;color:white}.pad button.center{background:#f8e5e6;color:#be353b}.spaceTop{margin-top:16px}.pills{display:flex;gap:7px;flex-wrap:wrap}.pills button.sel,.sel{color:#006f62;background:#def4ef;border-color:#90d1c3}.log{border-bottom:1px solid #e5ebee;padding:12px 0;gap:20px;font-size:13px}.log time{color:#627587}.tablewrap{overflow:auto}table{width:100%;font-size:13px;border-collapse:collapse;text-align:left}td,th{padding:11px 12px;border-bottom:1px solid #e5ecef;white-space:nowrap}th{font-weight:500;background:#f3f7f9;color:#4c687b}pre{border-radius:8px;background:#112d3e;color:#a2ebdc;font-size:13px;line-height:1.9;margin:0;overflow:auto;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere}#toast{position:fixed;bottom:54px;left:50%;transform:translateX(-50%);background:#163845;color:white;border-radius:8px;padding:12px 21px;box-shadow:0 5px 20px #1234;z-index:15;display:none}.frozen{color:#bf3035}.row.wrap{flex-wrap:wrap}.big{font-size:26px}.strong{font-weight:600}.terrainLabel{position:absolute;left:15px;bottom:15px;background:#0c223dd9;color:white;padding:4px 8px;border-radius:4px;font-size:12px}.nav svg{opacity:.94}.shade{background:#f2f6f8;border-radius:6px;padding:10px 12px}.block{display:block}body.large article{font-size:16px}
@@ -6258,7 +6258,7 @@ const line=(s,v)=>'<div class="line"><span>'+s+'</span><b>'+v+'</b></div>',list=
 const graph=k=>'<div class="graph"><canvas data-plot="'+k+'"></canvas></div>';
 const label=(t,b)=>'<label><span>'+t+'</span>'+b+'</label>';
 const ticks=(a,b)=>'<div class="legend"><span>'+dot('#008c80')+a+'</span><span>'+dot('#4675d5')+b+'</span></div>';
-const S={time:0,travel:0.624,auto:true,dir:'',speed:0.38,limit:0.55,pitch:0,roll:0,yaw:0,l:0,r:0,x:0,y:0,charge:82,scale:1,estop:false,fault:'',angleL:0,angleR:0,elapsed:560,active:0,filter:.68,noise:1,base:0,log:[],history:[],mode:'坡度与高度',pattern:'横向往返',zone:'全部区域',layers:10,anim:true,zero:0,sensor:'俯仰角',play:false,seek:0,settings:{hz:10,warn:20,maxTilt:18},session:0};
+const S={time:0,travel:0,auto:true,dir:'',speed:0.38,limit:0.55,pitch:0,roll:0,yaw:0,l:0,r:0,x:0,y:0,charge:82,scale:1,estop:false,fault:'',angleL:0,angleR:0,elapsed:0,active:0,filter:.68,noise:1,base:0,log:[],history:[],mode:'坡度与高度',pattern:'横向往返',zone:'全部区域',layers:10,anim:true,zero:0,sensor:'俯仰角',play:false,seek:0,settings:{hz:10,warn:20,maxTilt:18},session:0};
 let sample={},page=0,toastTimer,prior=performance.now(),nextUI=0,lastSample=-1,route=[],manualPath=[],sliderActive=false;
 const titlebar='<div class="brand">'+LOGO+'<span>平粮机器人<small>控制台 · '+edition+'</small></span></div>';
 $('aside').innerHTML=titlebar+pages.map(([t,i],n)=>({0:'作业中心',3:'感知与动力',8:'系统管理'}[n]?'<div class="group">'+({0:'作业中心',3:'感知与动力',8:'系统管理'}[n])+'</div>':'')+'<button class="nav" data-action="go'+n+'" title="'+t+'">'+ic(i,18)+'<span>'+t+'</span></button>').join('')+'<div class="space"></div><div class="sidefoot"><div class="row">'+ic('Bot',18)+'平粮机 01</div><small>双螺旋 · 离线仿真</small></div>';
@@ -6268,6 +6268,7 @@ function toast(text){clearTimeout(toastTimer);$('#toast').textContent=text;$('#t
 function log(t,level='运行'){S.log.unshift([stamp(),level,t]);S.log.length=Math.min(80,S.log.length);$('#latest').textContent=stamp()+'　'+t;if($('#logs'))$('#logs').innerHTML=logList()}
 function logList(){return S.log.map(([t,k,s])=>'<div class="log"><time>'+t+'</time>'+tag(k,k==='报警'?'busy':'')+'<span>'+s+'</span></div>').join('')}
 function makeRoute(){
+ clearObservations();
  let pts=[],n=S.layers,vertical=S.pattern==='纵向往返',right=S.zone==='左半区'?.49:.94,left=S.zone==='右半区'?.51:.06;
  for(let i=0;i<n;i++)for(let k=0;k<2;k++){let a=i/(n-1),b=(i+k)%2;pts.push([left+(right-left)*(vertical?a:b),.09+.82*(vertical?b:a)])}
  if(S.pattern==='反向往返')pts.reverse();route=pts;
@@ -6292,7 +6293,7 @@ function safety(t,emergency=false){
 function pauseRun(){
  if(blocked())return toast('请先解除模拟急停或清除故障');
  if(S.auto){stop();log('已暂停自动作业')}
- else{if(S.travel>=1){S.travel=0;S.elapsed=0}S.dir='';S.auto=true;place();manualPath=[];log('已启动模拟路径跟踪')}
+ else{if(S.travel>=1){S.travel=0;clearObservations();S.elapsed=0}S.dir='';S.auto=true;place();manualPath=[];log('已启动模拟路径跟踪')}
  drive(0);drawPage()
 }
 function signals(t,s){
@@ -6300,9 +6301,33 @@ function signals(t,s){
  let raw=2.2*a+.8*b+.46*m*Math.sin(12*t)+.24*m*Math.sin(23.7*t);
  let tilt=s.fault==='倾角异常'?s.settings.maxTilt+6:0;
  let rpm=s.l,other=s.r,amp=1.18+(Math.abs(rpm)+Math.abs(other))*.028;
- return {time:+t.toFixed(2),left:rpm,right:other,raw:raw+tilt,pitch:2.2*a+.8*b+(1-s.filter)*.46*m*Math.sin(12*t)+tilt,roll:1.7*v+.33*b,yaw:s.yaw+1.35*b,gy:3.15*Math.cos(1.43*t)+.52*Math.cos(.66*t),acc:.15*v+.04*b,height:.038*b+.011*v,bar:1013.23-.004*b+.004*m*Math.sin(6*t),volts:24.45-.023*amp+.045*v,amp,charge:s.charge,temp:38+.7*a+amp*.65,mt:s.fault==='驱动过温'?87:39+amp*1.95+.65*v,lt:Math.abs(rpm)*.033+.12,rt:Math.abs(other)*.034+.13,progress:s.travel*100,x:s.x*24,y:s.y*12}
+ return {time:+t.toFixed(2),left:rpm,right:other,raw:raw+tilt,pitch:2.2*a+.8*b+(1-s.filter)*.46*m*Math.sin(12*t)+tilt,roll:1.7*v+.33*b,yaw:s.yaw+1.35*b,gy:3.15*Math.cos(1.43*t)+.52*Math.cos(.66*t),acc:.15*v+.04*b,height:.038*b+.011*v,bar:1013.23-.004*b+.004*m*Math.sin(6*t),volts:24.45-.023*amp+.045*v,amp,charge:s.charge,temp:38+.7*a+amp*.65,mt:s.fault==='驱动过温'?87:39+amp*1.95+.65*v,lt:Math.abs(rpm)*.033+.12,rt:Math.abs(other)*.034+.13,progress:s.travel*100,x:(s.x-route[0][0])*24,y:(s.y-route[0][1])*12}
 }
-const consoleDriver=window.Nivra?.driver(),consoleRead=(x,y)=>(field(clamp(x/24,0,1),clamp(y/12,0,1))-.41)*50;
+const consolePoints=new Float32Array(192*96).fill(NaN);
+let anchor=null,localStats={range:0,sigma:0};
+function clearObservations(){
+ consolePoints.fill(NaN);anchor=null;terrainImage=null;consoleDriver?.reset()
+}
+function observedAt(x,y){
+ const i=clamp(Math.floor(x*192),0,191),j=clamp(Math.floor(y*96),0,95);
+ return consolePoints[j*192+i]
+}
+function lookAround(){
+ const x=S.x*192,y=S.y*96;
+ if(anchor&&Math.hypot(x-anchor[0],y-anchor[1])<.8)return;
+ anchor=[x,y];terrainImage=null;
+ for(let j=Math.max(0,Math.floor(y)-12);j<Math.min(96,y+12);j++)
+ for(let i=Math.max(0,Math.floor(x)-12);i<Math.min(192,x+12);i++){
+  if((i+.5-x)**2+(j+.5-y)**2<=144)consolePoints[j*192+i]=field((i+.5)/192,(j+.5)/96)
+ }
+ let min=1,max=0,n=0,sum=0,sq=0;
+ for(const v of consolePoints)if(Number.isFinite(v)){
+  min=Math.min(v,min);max=Math.max(v,max);n++;sum+=v;sq+=v*v
+ }
+ if(n)localStats={range:(max-min)*50,sigma:50*Math.sqrt(Math.max(0,sq/n-(sum/n)**2))}
+}
+
+const consoleDriver=window.Nivra?.driver(),consoleRead=(x,y)=>{const v=observedAt(x/24,y/12);return Number.isFinite(v)?(v-.41)*50:NaN};
 function drive(dt){
  if(S.play&&page===9){
    S.playTime+=dt;
@@ -6313,7 +6338,7 @@ function drive(dt){
  let active=(S.auto||S.dir)&&!blocked(),a=0,b=0,v=Math.min(S.speed,S.limit),target=v*205;
  if(active){
   if(S.auto){
-    const pick=consoleDriver?.step(consoleRead,S.x*24,S.y*12,(S.yaw-90)*Math.PI/180);v*=pick?.ratio||1;target=v*205;
+    lookAround();const pick=consoleDriver?.step(consoleRead,S.x*24,S.y*12,(S.yaw-90)*Math.PI/180);v*=pick?.ratio||1;target=v*205;
     S.travel=Math.min(1,S.travel+v*dt/S.pathLength);place();
     a=target+2.7*Math.sin(S.time*.7);b=target-2.5*Math.cos(S.time*.9);
     if(S.travel>=1){stop();a=b=0;log('当前模拟作业已完成')}
@@ -6332,10 +6357,10 @@ function drive(dt){
 function runState(){return S.estop?'模拟急停':S.fault?'故障停车':S.auto?'自动平粮':S.dir?'手动操控':S.travel>=1?'作业完成':'已暂停'}
 function readings(q=sample){
  let f=(n,d=1)=>Number(n).toFixed(d),total=S.zone==='全部区域'?288:144;
- return {state:runState(),v:f((S.l+S.r)/410,2),elapsed:clock(S.elapsed),progress:f(S.travel*100)+'%',area:f(total*S.travel)+' / '+total+' m²',left:S.l,right:S.r,lt:f(q.lt,2),rt:f(q.rt,2),volts:f(q.volts,2),amps:f(q.amp,2),power:f(q.volts*q.amp),charge:Math.floor(S.charge),temp:f(q.temp),mt:f(q.mt),pitch:f(q.pitch),roll:f(q.roll),yaw:f(((q.yaw-S.zero)%360+360)%360),bar:f(q.bar,3),height:f(q.height*100,1),cpu:f(41+.7*q.pitch),gyro:f(q.gy,2),acc:f(q.acc,3),x:f(q.x,2),y:f(q.y,2),frames:S.history.length,range:f(32-22*S.travel),std:f(7.2-5.1*S.travel),remaining:clock(Math.floor(S.charge/100*16/Math.max(1,q.amp)*3600)),energy:f(S.elapsed*129/3600),fault:S.fault||'未注入',runtime:clock(S.time)}
+ return {state:runState(),v:f((S.l+S.r)/410,2),elapsed:clock(S.elapsed),progress:f(S.travel*100)+'%',area:f(total*S.travel)+' / '+total+' m²',left:S.l,right:S.r,lt:f(q.lt,2),rt:f(q.rt,2),volts:f(q.volts,2),amps:f(q.amp,2),power:f(q.volts*q.amp),charge:Math.floor(S.charge),temp:f(q.temp),mt:f(q.mt),pitch:f(q.pitch),roll:f(q.roll),yaw:f(((q.yaw-S.zero)%360+360)%360),bar:f(q.bar,3),height:f(q.height*100,1),cpu:f(41+.7*q.pitch),gyro:f(q.gy,2),acc:f(q.acc,3),x:f(q.x,2),y:f(q.y,2),frames:S.history.length,range:f(localStats.range),std:f(localStats.sigma),remaining:clock(Math.floor(S.charge/100*16/Math.max(1,q.amp)*3600)),energy:f(S.elapsed*129/3600),fault:S.fault||'未注入',runtime:clock(S.time)}
 }
 function update(){
- let data=readings();all('[data-key]').forEach(n=>n.textContent=data[n.dataset.key]??'—');
+ lookAround();let data=readings();all('[data-key]').forEach(n=>n.textContent=data[n.dataset.key]??'—');
  $('time.clock').textContent=stamp();
  all('.progress').forEach(el=>el.style.width=data.progress);
  if($('#halt').dataset.trip!==String(S.estop)){$('#halt').innerHTML=ic(S.estop?'RotateCcw':'OctagonX')+(S.estop?'解除模拟急停':'模拟急停');$('#halt').dataset.trip=S.estop}
@@ -6348,7 +6373,7 @@ function csv(rows,name){
 function init(){
  makeRoute();place();
  for(let i=300;i>=1;i--){let t=-i/10;S.history.push(signals(t,{...S,l:78+4*Math.sin(t*1.5)+1.2*Math.sin(t*5),r:74+3.2*Math.cos(t*1.46)+Math.sin(t*3.8)}))}
- log('已载入 R3 作业区模拟地形');log('自动平粮演示已启动，未连接硬件');drive(0);drawPage();
+ log('车载建图启动 · 起点为原点');log('自动平粮演示已启动，未连接硬件');drive(0);drawPage();
  function frame(now){
  let dt=clamp((now-prior)/1000,0,.16);prior=now;
  if(!document.hidden){drive(dt);if(now>nextUI){update();nextUI=now+1000/S.settings.hz}renderRobot(now)}
@@ -6423,10 +6448,10 @@ function field(x,y){
 }
 function heat(){
  if(terrainImage)return terrainImage;
- let m=document.createElement('canvas');m.width=680;m.height=368;let c=m.getContext('2d'),data=c.createImageData(m.width,m.height);
+ let m=document.createElement('canvas');m.width=192;m.height=96;let c=m.getContext('2d'),data=c.createImageData(m.width,m.height);
  let pal=[[55,126,206],[75,190,210],[135,220,179],[245,220,121],[239,141,74]];
  for(let j=0;j<m.height;j++)for(let i=0;i<m.width;i++){
-   const v=field(i/m.width,j/m.height)*3.999,k=Math.floor(v),f=v-k,p=(j*m.width+i)*4;
+   const current=consolePoints[j*192+i];if(!Number.isFinite(current)){data.data.set([211,223,230,255],(j*192+i)*4);continue}const v=current*3.999,k=Math.floor(v),f=v-k,p=(j*m.width+i)*4;
    let edge=(v*5)%1<.087?.86:1;
    for(let n=0;n<3;n++)data.data[p+n]=(pal[k][n]*(1-f)+pal[k+1][n]*f)*edge;
    data.data[p+3]=255
@@ -6437,7 +6462,7 @@ function paintMap(el){
  let [c,w,h]=surface(el);if(!w||!h)return;
  if(el.dataset.map==='cloud'){
    for(let j=0;j<=52;j++)for(let i=0;i<=94;i++){
-     let x=i/94,y=j/52,z=field(x,y);
+     let x=i/94,y=j/52,z=observedAt(x,y);if(!Number.isFinite(z))continue;
      c.fillStyle='hsl('+(200-167*z)+',82%,65%)';c.fillRect((.27+.68*x-.22*y)*w,(.29+.18*x+.44*y-.26*z)*h,2,2)
    }
    return
@@ -6508,7 +6533,7 @@ function stage(){
 }
 const scale='<div class="rangeLegend">低 <span class="scale"></span> 高<span class="space"></span>白实线 · 已作业　虚线 · 规划</div>';
 function mapCard(){
- return panel('作业地图','<div class="mapPane"><canvas data-map="route"></canvas></div>'+scale+
+ return panel('沿途建图 · 灰色未观测','<div class="mapPane"><canvas data-map="route"></canvas></div>'+scale+
  '<div class="task"><div class="grow"><div class="spread"><strong>'+val('progress')+'</strong><span class="tiny">'+val('area')+'</span></div><div class="track"><i class="progress"></i></div></div>'+runButton()+'</div>',page===0?arrow(2,'路径规划'):tag(S.zone+' · '+S.pattern))
 }
 function meters(){
@@ -6526,15 +6551,15 @@ function manual(){
  grid(mapCard()+panel('手动驾驶',form(range('speed','目标速度',.05,.8,.01,' m/s'))+pad+list([['位置 X / Y',val('x')+' / '+val('y')+' m'],['当前速度',unit('v','m/s')],['航向',unit('yaw','°')],['左轴 / 右轴',val('left')+' / '+val('right')+' rpm']]),tag(val('state'))),'split')
 }
 function plan(){
- return grid(mapCard()+panel('路径规划',form(select('zone','作业范围',['全部区域','左半区','右半区'])+select('pattern','行走方向',['横向往返','纵向往返','反向往返'])+range('layers','往返行数',4,16,1,' 行')+range('speed','目标速度',.05,.8,.01,' m/s')+btn('生成路径并重置进度','plan','Route','primary')+'<p>重新规划后停在起点，点击「开始作业」沿新路线行驶。</p>')+list([['作业尺寸','24 × 12 m'],['当前路径',S.layers+' 行'],['行驶策略',consoleDriver?'Nivra 1.0 · 预测调速':'固定速度'],['限速',S.limit+' m/s'],['作业状态',val('state')]])),'split')
+ return grid(mapCard()+panel('路径规划',form(select('zone','作业范围',['全部区域','左半区','右半区'])+select('pattern','行走方向',['横向往返','纵向往返','反向往返'])+range('layers','往返行数',4,16,1,' 行')+range('speed','目标速度',.05,.8,.01,' m/s')+btn('生成路径并重置进度','plan','Route','primary')+'<p>重新规划后停在起点，点击「开始作业」沿新路线行驶。</p>')+list([['作业尺寸','24 × 12 m'],['当前路径',S.layers+' 行'],['行驶策略',window.Nivra?.name||'固定速度'],['限速',S.limit+' m/s'],['作业状态',val('state')]])),'split')
 }
 function modelPage(){
  return stage()+grid(panel('双螺旋机构',list([['左侧转速',unit('left','rpm')],['右侧转速',unit('right','rpm')]]),arrow(6,'详情'))+panel('姿态反馈',meters())+panel('视图设置',form(range('explode','结构分解',0,1,.01,'',S.explode||0)+'<p>拖动旋转，滚轮缩放，双击复位。模型显示俯仰和横滚，地图箭头显示航向。</p>'+runButton())),'grid3')
 }
 function vision(){
  let cloud=S.mode==='三维点云';
- return grid(panel('粮面重建','<div class="terrain"><canvas data-map="'+(cloud?'cloud':'surface')+'"></canvas><span class="terrainLabel">RK3588　合成地形 · '+(cloud?'点云投影':'相对高度')+'</span></div><div class="rangeLegend">低 <span class="scale"></span> 高　模拟初始粮面</div>',btn(cloud?'高度图':'三维点云','vision','Layers3'))+
- panel('作业评估',list([['数据源','虚拟深度相机'],['标称高度','3.20 m'],['剩余高差',unit('range','cm')],['高度标准差',unit('std','cm')],['作业进度',val('progress')],['已覆盖面积',val('area')]])+note('地形由本地函数生成，评估数值按模拟进度推算。'),tag('模拟视觉')),'split')
+ return grid(panel('粮面重建','<div class="terrain"><canvas data-map="'+(cloud?'cloud':'surface')+'"></canvas><span class="terrainLabel">车载建图　已观测 · '+(cloud?'点云投影':'相对高度')+'</span></div><div class="rangeLegend">低 <span class="scale"></span> 高　模拟初始粮面</div>',btn(cloud?'高度图':'三维点云','vision','Layers3'))+
+ panel('作业评估',list([['数据源','虚拟深度相机'],['相对起点',((S.x-route[0][0])*24).toFixed(1)+' / '+((S.y-route[0][1])*12).toFixed(1)+' m'],['观测高差',unit('range','cm')],['高度标准差',unit('std','cm')],['作业进度',val('progress')],['已覆盖面积',val('area')]])+note('只统计车辆沿途观测到的网格，灰色为未知区域。'),tag('模拟视觉')),'split')
 }
 function sensors(){
  return panel('姿态曲线 · °',graph(S.sensor==='俯仰角'?'angle':'tilt'),'<div class="row">'+(S.sensor==='俯仰角'?ticks('原始俯仰','滤波俯仰'):ticks('俯仰','横滚'))+btn('切换曲线','sensor','RefreshCw')+'</div>')+
@@ -6563,6 +6588,7 @@ function settings(){
  panel('系统信息',list([['软件版本','1.0 · '+edition],['运行方式','离线仿真'],['主控制器','STM32H743IIT6'],['电机控制器','STM32F407'],['视觉计算','RK3588'],['仿真时间',val('runtime')]])+note('串口、以太网、相机均未连接。所有按钮只影响本地模拟。')))
 }
 function dashboard(){return grid(grid(stage()+mapCard(),'split')+grid(motor()+panel('姿态角',meters(),arrow(5,'曲线'))+power(),'split bottom'),'home')}
+window.addEventListener('drivechange',()=>{if(page===2)drawPage()});
 function drawPage(){
  const view=[dashboard,manual,plan,modelPage,vision,sensors,motors,energy,safetyPage,replay,settings][page];
  $('h1').textContent=pages[page][0];all('.nav').forEach((e,i)=>e.classList.toggle('active',page===i));

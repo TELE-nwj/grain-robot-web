@@ -7,8 +7,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="description" content="在浏览器里体验禾境 R3 平粮机器人，模拟自动平粮、查看作业报告，探索数字孪生和粮面点云。">
 <title>禾境机器人 · R3 平粮机器人</title>
-<link rel="icon" href="mark.svg"><link rel="stylesheet" href="site.css">
-<script src="portal.js" defer></script>
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="site.css?v=3">
+<script src="portal.js?v=3" defer></script>
 </head>
 <body>
 <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -19,6 +19,15 @@
 <header>
 <a href="#home" class="brand"><img src="mark.svg" width="40" height="40" alt=""><span>禾境机器人<small>HEJING ROBOTICS</small></span></a>
 <nav id="nav"><a href="#home">首页</a><a href="#work">机器人作业</a><a href="#console">综合控制台</a><a href="#go">平粮随行</a><a href="#twin">数字孪生</a><a href="#vision">三维视觉</a></nav>
+<div class="modelSelect">
+<button id="choose" aria-haspopup="menu" aria-expanded="false" aria-controls="variants"><svg viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg><b>Nivra 1.0</b><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+<div id="variants" hidden role="menu" aria-label="自动行驶模型">
+<small>自动行驶模型</small>
+<button role="menuitemradio" data-model="standard"><span><b>Nivra 1.0</b><em>标准版 · 比较五档速度</em></span></button>
+<button role="menuitemradio" data-model="lite"><span><b>Nivra 1.0 Lite</b><em>轻量版 · 量化权重，比较三档速度</em></span></button>
+<button role="menuitemradio" data-model="fixed"><span><b>固定速度</b><em>按设定速度行驶，关闭预测调速</em></span></button>
+<p>基于车载局部观测，仅用于模拟自动行驶。</p>
+</div></div>
 <button id="menu" aria-controls="nav" aria-expanded="false" aria-label="切换功能"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
 <button id="expand" aria-label="全屏查看" title="全屏查看"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
 <span class="status">模拟体验</span>
@@ -28,7 +37,7 @@
 <div class="copy">
 <div class="eyebrow">R3 &nbsp; / &nbsp; 双轴独立驱动</div>
 <h1>智能平粮机器人</h1>
-<p>从自动选线到复扫验收，跟随机器人走完一次平粮作业，直观看到粮面的变化。</p>
+<p>跟随机器人从起点出发，沿途测量粮面、调整速度，查看平整前后的变化。</p>
 <div class="actions"><a class="primary" href="#work">开始模拟作业 <svg><use href="#arrow"/></svg></a><a class="secondary" href="#console">打开控制台</a></div>
 </div>
 <div class="exhibit">

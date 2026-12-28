@@ -33,7 +33,7 @@ body{min-width:0;height:auto;overflow:auto;--gap:10px}header{height:auto;padding
 <div class="plot"><canvas id="view" aria-label="粮面可视化，拖动旋转，点击选择横截面"></canvas></div>
 <div class="between bottom"><small id="hint">拖动旋转 · 滚轮缩放 · 点击选取剖面</small><div class="row"><small>高度</small><small id="low"></small><div class="scale"></div><small id="high"></small></div></div>
 </section>
-<section class="strip"><div class="between"><div class="row"><h2>横向剖面</h2><b id="position"></b></div><div class="row extra"><span class="dash"></span><small>全局均高</small></div><div class="row"><label for="slice">切换剖面</label><input type="range" id="slice" min="0" value="0"></div></div>
+<section class="strip"><div class="between"><div class="row"><h2>横向剖面</h2><b id="position"></b></div><div class="row extra"><span class="dash"></span><small>样本均高</small></div><div class="row"><label for="slice">切换剖面</label><input type="range" id="slice" min="0" value="0"></div></div>
 <div class="plot"><canvas id="profile" aria-label="X 方向粮面高度曲线，单位米"></canvas></div></section>
 <aside>
 <article>
@@ -62,7 +62,7 @@ body{min-width:0;height:auto;overflow:auto;--gap:10px}header{height:auto;padding
 <dialog id="guide"><h2>使用说明</h2>
 <p><strong>导入点云</strong>　选择 UTF-8 编码的 XYZ、TXT 或 CSV 文件，每行前三列为 X、Y、Z，单位米，Z 表示至基准面的高度。用空格、逗号或制表符分隔，可带 X,Y,Z 表头或 # 注释。限 16 MB、50 万点。</p>
 <p><strong>查看粮面</strong>　拖动旋转，滚轮缩放，双击复位。单击点云或拖动下方滑块可改变横向剖面。三维图的高度按标注倍数放大，热图为正上方视角。色标随当前高度范围调整。</p>
-<p><strong>计算方法</strong>　按 XY 外接矩形均匀分格，每格取点的平均高度。规则点阵会自动限制分格数。均值滤波只使用有效邻格，不填补缺测区。平整度达标率为与全局均高之差在设定容差内的有效格占比。</p>
+<p><strong>计算方法</strong>　按 XY 外接矩形均匀分格，每格取点的平均高度。规则点阵会自动限制分格数。均值滤波只使用有效邻格，不填补缺测区。平整度达标率为与样本均高之差在设定容差内的有效格占比。</p>
 <p><strong>体积估计</strong>　各有效格高度乘格面积后求和。存在负高度时不估算体积。稀疏或不规则点云的覆盖率和体积受采样设置影响，结果仅供参考。导出 CSV 含统计量、参数及有效格中心坐标。</p>
 <div class="between"><small>模拟场景为离线生成，不连接硬件。</small><button class="primary" id="close">知道了</button></div></dialog>
 <div id="toast" role="status" hidden></div>
@@ -137,7 +137,7 @@ function stats(){
  put('mean',fmt(mean,3));put('volume',volume===null?'—':fmt(volume,2));
  $('over').style.width=pct(hi)+'%';$('okay').style.width=pct(ok)+'%';
  $('legend').innerHTML=['偏高','达标','偏低'].map((v,i)=>'<span><i class="key" style="background:'+['#f18150','#10af95','#2d8cd4'][i]+'"></i>'+v+' '+fmt(pct([hi,ok,lo][i]),1)+'%</span>').join('');
- put('summary','达标范围 '+fmt(mean-t,3)+' ~ '+fmt(mean+t,3)+' m。'+(volume===null?'存在负高程，请检查基准面基准。':cells.length<N?'缺测区已排除，体积仅计有效网格。':'以全局均高为基准，体积按网格积分估算。'));
+ put('summary','达标范围 '+fmt(mean-t,3)+' ~ '+fmt(mean+t,3)+' m。'+(volume===null?'存在负高程，请检查基准面基准。':cells.length<N?'缺测区已排除，体积仅计有效网格。':'以样本均高为基准，体积按网格积分估算。'));
 }
 function refresh(data=raw,reset=false){
  const next=analyze(data,+$('sample').value,+$('filter').value);

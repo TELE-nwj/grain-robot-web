@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob: data:; img-src data: blob:; connect-src 'none';frame-src 'self' about:"><script src="nivra.js"></script><title>禾境机器人 · 自动平粮</title><style>*{box-sizing:border-box}html,body{height:100%;margin:0}body{font:14px/1.5 "Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;color:#112849;background:#eaf2fa;--blue:#1b5af1;--muted:#627892;--navy:#0b2345;overflow:hidden}
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; media-src blob: data:; img-src data: blob:; connect-src 'none';frame-src 'self' about:"><script src="nivra.js?v=3"></script><title>禾境机器人 · 自动平粮</title><style>*{box-sizing:border-box}html,body{height:100%;margin:0}body{font:14px/1.5 "Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;color:#112849;background:#eaf2fa;--blue:#1b5af1;--muted:#627892;--navy:#0b2345;overflow:hidden}
 button,input{font:inherit;color:inherit;cursor:pointer}button{padding:0;border:0;background:none;display:inline-flex;justify-content:center;align-items:center;gap:9px;white-space:nowrap;transition:background .18s,color .18s,box-shadow .18s,transform .18s}button:active{transform:translateY(1px)}button:focus-visible{outline:3px solid #2087fd;outline-offset:3px}button svg{flex:none}h1,h2,p{margin:0}h2{font-size:20px;letter-spacing:-.4px}p,.subtle,small,.stat{color:var(--muted)}strong,b{font-weight:600}small{font-size:13px}svg{vertical-align:middle}
 .screen{height:100%;width:100%;display:flex;flex-direction:column;--pad:clamp(30px,5vw,120px);--gap:20px;--header:78px;background:linear-gradient(180deg,#f5f9ff 32%,#edf3fa 100%);overflow:hidden;position:relative}
 header,nav,.brand,.headRight,.line,.location,.spec,.cta,.modelTools,.rotate,.cap,.fine,.key,.titleLine,.pick,.actions,.totals,.eyebrow,.toggle,.demo,.badge,.stat,.deviceNote{display:flex;align-items:center}
@@ -170,7 +170,7 @@ function robotHome(){
  const ready=job.phase==='idle',finished=['done','ended'].includes(job.phase),partial=job.zone>=0;
  const options='<div class="taskModes">'+['自动平粮','局部补平'].map((m,i)=>btn(m,'area'+i,Number(partial)===i?'selected':'',i?'Crosshair':'Route')).join('')+'</div>';
  const zoneTiles=partial&&ready?'<div class="quadrants">'+[0,1,2,3].map(i=>'<button data-a="zone'+i+'" class="'+(i===job.zone?'chosen':'')+'"><span>'+['左上','右上','左下','右下'][i]+(i===job.zone?' ✓':'')+'</span></button>').join('')+'</div>':'';
- const map='<article class="routeR"><div class="mapHeader"><span>'+ic('ScanLine',16)+(ready?(partial?'点选补平区域':'自动规划路线'):taskName()+' · '+zoneName())+'</span><small>'+jobArea()+' m²</small></div><div class="canvasR"><canvas id="workMap"></canvas>'+zoneTiles+'</div><div class="mapFoot"><span><i></i>'+(ready?'起点':'机器人')+'</span><span><b></b>规划路线</span><span class="grow"></span><span>'+(job.run&&job.predictive&&terrainDriver?'<span id="motionInfo"></span>':(job.vertical?'纵向':'横向')+'往返')+'</span></div></article>';
+ const map='<article class="routeR"><div class="mapHeader"><span>'+ic('ScanLine',16)+(partial&&ready?'选择预设区域':'车载建图')+'</span><small id="localArea"></small></div><div class="canvasR"><canvas id="workMap"></canvas>'+zoneTiles+'</div><div class="mapFoot"><span id="localXY"></span><span class="grow"></span><span>'+(job.run?'<span id="motionInfo"></span>':'预设边界')+'</span></div></article>';
  const settings='<div class="rCard taskCard">'+rowButton('作业偏好',jobLabel()+' · '+(job.smart?'智能选线':job.vertical?'纵向':'横向')+' · ±'+job.tol+' cm','prefs','SlidersHorizontal')+
  '<div class="readR">'+statJ('area','计划面积','m²')+statJ('minutes','预计用时','分钟')+statJ('target','速度上限','m/s')+'</div></div>';
  const live='<div class="rCard taskCard runningInfo"><div class="line"><b>'+stageR()+'</b><small>模拟 '+job.multi+'×</small><span class="grow"></span><strong>'+'<span data-j="progress"></span>'+'</strong></div><div class="capacity"><i id="jobBar"></i></div><div class="readR">'+statJ('covered','已平整','m²')+statJ('spent','已用时间')+statJ(finished?'area':'eta',finished?'计划面积':'预计剩余',finished?'m²':'')+'</div></div>';
@@ -194,7 +194,7 @@ function showSheet(id){
  }else if(id==='test'){
   title='模拟设备自检';content=['电池电量 '+Math.round(86-robot.used)+'%','左右驱动响应正常','姿态传感器正常','模拟急停已解除'].map(t=>'<div class="testLine">'+ic('CircleCheck')+t+'</div>').join('')+'<p>仅展示模拟检测结果，未连接硬件。</p>';label='完成';actionName='closeSheet'
  }else if(id==='begin'){
-  title='确认'+taskName();content='<p>'+zoneName()+' · '+jobArea()+' m²　'+jobLabel()+'模式</p><p>按速度上限估算，主路线需 '+minutesR(plan().seconds)+'，按 '+job.multi+' 倍速演示，约 '+Math.ceil(plan().seconds/job.multi)+' 秒。调速、扫描与补平另计。</p><p>扫描建图 → '+(job.smart?'智能选线':'手选路线')+' → 复扫验收。容差 ±'+job.tol+' cm，达标率低于 98% 时'+(job.autoRepair?'自动补平':'等待确认')+'。</p><p>离线模拟，不会启动真实设备。</p>';label='确认启动';actionName='startJob'
+  title='确认'+taskName();content='<p>'+zoneName()+' · '+jobArea()+' m²　'+jobLabel()+'模式</p><p>按速度上限估算，主路线需 '+minutesR(plan().seconds)+'，按 '+job.multi+' 倍速演示，约 '+Math.ceil(plan().seconds/job.multi)+' 秒。调速与补平另计。</p><p>按预设边界往返，模拟车载测量半径 1.5 m。用里程和航向估算相对起点的位置，按沿途记录验收。容差 ±'+job.tol+' cm，达标率低于 98% 时'+(job.autoRepair?'自动补平':'等待确认')+'。</p><p>离线模拟，不会启动真实设备。</p>';label='确认启动';actionName='startJob'
  }else if(id==='end'){
   title='结束本次作业？';content='<p>已完成 '+pct(progressR())+'。结束后将保存当前进度到记录，本次任务无法继续。</p>';label='确认结束';actionName='finishJob'
  }else if(id==='take'){
@@ -209,7 +209,7 @@ function showSheet(id){
 function routeR(){
  const el=$('#workMap');if(!el)return;
  const [c,w,h]=prepare(el),b=plan(),u=job.pass?job.passAt:progressR(),pts=job.pass?job.repairTrack:(job.route||b.points);
- const x=v=>12+v*(w-24),y=v=>11+v*(h-22);
+ const x=v=>v*w,y=v=>v*h;
  c.fillStyle='#10335b';c.fillRect(0,0,w,h);
  const mesh=topography(job.field);
  c.globalAlpha=.56;c.drawImage(mesh,0,0,w,h);c.globalAlpha=1;
@@ -220,15 +220,16 @@ function routeR(){
  }
  let i=0;while(i<pts.length-2&&pts[i+1][2]<=u)i++;
  const p=pts[i],q=pts[i+1],k=(u-p[2])/(q[2]-p[2]||1),pos=[p[0]+k*(q[0]-p[0]),p[1]+k*(q[1]-p[1])];
- path(pts,'#07274755',2.5);path(pts,'#ffffffc9',1.25,[4,4]);const filled=pts.slice(0,i+1).concat([pos]);
- path(filled,'#00ebc544',Math.max(4,job.vertical?(w-24)/36:(h-22)/17));path(filled,'#6effd6',2.2);
- if(job.stage==='scan'||job.stage==='check'){const [ox,oy,n,m]=zoneRect(job.zone);c.fillStyle='#82fff9';c.fillRect((ox+n*job.scan)*w/48,oy*h/24,2,m*h/24)}
+ if(job.poseOrigin){const [u,v]=robotPosition();pos[0]=u;pos[1]=v;
+ c.beginPath();c.ellipse(x(u),y(v),sensorRadius*w/24,sensorRadius*h/12,0,0,2*Math.PI);c.fillStyle='#4cf4ef24';c.fill();c.strokeStyle='#6af4f7';c.lineWidth=1.25;c.stroke();path(job.trail,'#70ffdb',2.1)}
+ path(pts,'#e8f4ff8c',1,[3,5]);
+ if(!job.poseOrigin&&job.zone<0){c.fillStyle='#0a203cec';c.fillRect(w/2-95,h/2-17,190,34);c.fillStyle='#e7f5ff';c.font='13px sans-serif';c.textAlign='center';c.fillText('启动后沿途建立局部地图',w/2,h/2+5)}
  if(job.stage==='review'||job.stage==='repair'){c.fillStyle='#ff9545d9';for(let id of assess(job.field,job.zone,job.tol).fail)c.fillRect(id%48*w/48,Math.floor(id/48)*h/24,w/48,h/24)}
- c.save();c.translate(x(pos[0]),y(pos[1]));c.rotate(Math.atan2(q[1]-p[1],q[0]-p[0]));c.beginPath();c.arc(0,0,9,0,2*Math.PI);c.fillStyle='#1455ec';c.fill();c.strokeStyle='white';c.lineWidth=2;c.stroke();c.fillStyle='white';c.beginPath();c.moveTo(6,0);c.lineTo(-4,-4);c.lineTo(-2,0);c.lineTo(-4,4);c.fill();c.restore()
+ c.save();c.translate(Math.max(11,Math.min(w-11,x(pos[0]))),Math.max(11,Math.min(h-11,y(pos[1]))));c.rotate(Math.atan2(q[1]-p[1],q[0]-p[0]));c.beginPath();c.arc(0,0,9,0,2*Math.PI);c.fillStyle='#1455ec';c.fill();c.strokeStyle='white';c.lineWidth=2;c.stroke();c.fillStyle='white';c.beginPath();c.moveTo(6,0);c.lineTo(-4,-4);c.lineTo(-2,0);c.lineTo(-4,4);c.fill();c.restore()
 }
-function jobRead(){
- if($('#motionInfo'))$('#motionInfo').textContent=job.autoSpeed&&['work','repair'].includes(job.stage)?'预测调速 '+job.autoSpeed.toFixed(2)+' m/s':'地形评估';
- const p=plan(),u=progressR(),scanning=['scan','check'].includes(job.stage),repair=job.stage==='repair',part=repair?job.passAt:scanning?job.scan:u,vals={area:jobArea(),minutes:Math.ceil(p.seconds/60),target:p.speed.toFixed(2),progress:pct(part),covered:(u*jobArea()).toFixed(1),spent:digital(taskTime()).slice(3),eta:scanning?'扫描中':job.stage==='review'?'待确认':digital(Math.ceil((repair?job.repairSeconds*(1-job.passAt):p.seconds-job.time)/Math.max(.66,(job.autoSpeed||(repair?.28:p.speed))/(repair?.28:p.speed)))).slice(3),count:job.records.length,total:+job.records.reduce((s,r)=>s+r.area,0).toFixed(1),duration:Math.round(job.records.reduce((s,r)=>s+r.time,0)/60)};
+function jobRead(){showPosition();
+ if($('#motionInfo'))$('#motionInfo').textContent=job.autoSpeed&&!['check','review'].includes(job.stage)?job.autoSpeed.toFixed(2)+' m/s':'核对中';
+ const p=plan(),u=progressR(),scanning=false,repair=job.stage==='repair',part=repair?job.passAt:scanning?job.scan:u,vals={area:jobArea(),minutes:Math.ceil(p.seconds/60),target:p.speed.toFixed(2),progress:pct(part),covered:(u*jobArea()).toFixed(1),spent:digital(taskTime()).slice(3),eta:scanning?'扫描中':job.stage==='review'?'待确认':digital(Math.ceil((repair?job.repairSeconds*(1-job.passAt):p.seconds-job.time)/Math.max(.66,(job.autoSpeed||(repair?.28:p.speed))/(repair?.28:p.speed)))).slice(3),count:job.records.length,total:+job.records.reduce((s,r)=>s+r.area,0).toFixed(1),duration:Math.round(job.records.reduce((s,r)=>s+r.time,0)/60)};
  all('[data-j]').forEach(n=>n.textContent=vals[n.dataset.j]);if($('#jobBar'))$('#jobBar').style.width=pct(part);routeR()
 }
 function robotAction(a){
@@ -252,7 +253,7 @@ function robotAction(a){
  if(a==='takeover'||a==='manual'){jobStop();robotStop();robot.tab=3}
  if(a==='area0'||a==='area1')job.zone=a==='area0'?-1:0;
  if(a.startsWith('zone'))job.zone=+a.at(-1);
- if(a==='newJob')resetJob();
+ if(a==='newJob'||a.startsWith('area')||a.startsWith('zone'))resetJob();
  if(a==='startJob')scanJob();
  if(a==='doRepair'&&job.stage==='review'&&arrangeRepair()){job.run=true;job.phase='running'}
  if(a==='acceptReview'){jobFinished(true);return}
@@ -269,7 +270,7 @@ function robotShell(){
  document.body.classList.add('phone');
  const shell=$('#shell');shell.className='screen mini handheld';
  shell.innerHTML='<header>'+robotBrand()+'<div class="headRight"><span class="demo"><i></i>离线模拟</span>'+'</div></header><main></main><nav>'+robotTabs.map((x,i)=>btn(x,'rTab'+robotOrder[i],'',['Route','Video','ClipboardCheck','ShieldCheck','Bot'][i])).join('')+'</nav><div id="toast" role="status"></div>';
- $('#outer').innerHTML='<div class="companion">'+robotBrand()+'<h2>平粮作业助手</h2><p>从扫描到平整，实时查看粮面变化。<br>作业结束后自动生成验收报告。</p><div class="deviceNote">'+ic('Smartphone')+'机器人作业 · 交互演示</div></div>'
+ $('#outer').innerHTML='<div class="companion">'+robotBrand()+'<h2>平粮作业助手</h2><p>从起点出发，边行驶边测量粮面。<br>作业结束后自动生成验收报告。</p><div class="deviceNote">'+ic('Smartphone')+'机器人作业 · 交互演示</div></div>'
 }
 function robotStop(){
  Object.assign(robot,{x:0,y:0,pointer:null});
@@ -311,7 +312,7 @@ function robotRender(){releaseVideo();showSheet('');
   pad.onpointermove=steer;pad.onpointercancel=pad.onlostpointercapture=pad.onpointerup=e=>{if(e.pointerId===robot.pointer)robotStop()};
   $('.limiter input').oninput=e=>{robot.limit=Number(e.target.value);robotRead()}
  }
- if(robot.tab===4)mountMonitor();if(robot.tab===1)paintCompare();if($('#failRule'))$('#failRule').onchange=e=>guard.escapeFail=e.target.checked;
+ if(robot.tab===4)mountMonitor();if(robot.tab===1&&job.records.length)paintCompare();if($('#failRule'))$('#failRule').onchange=e=>guard.escapeFail=e.target.checked;
  robotRead()
 }
 function wheels(){if(robot.locked)return [0,0];if(job.run){const v=['repair','work'].includes(job.stage)?Math.round(job.autoSpeed*200):0;return [v,v]}
@@ -365,102 +366,28 @@ function createField(){
  return a.map(v=>round2(v-mean))
 }
 const demoSurface=createField();
-function assess(arr,z,tol){
- const cells=zoneCells(z),values=cells.map(i=>arr[i]),avg=values.reduce((s,v)=>s+v,0)/values.length;
- const fail=cells.filter(i=>Math.abs(arr[i])>tol),ok=(1-fail.length/cells.length);
- return {count:cells.length,ok,bad:fail.length*cellArea,fail,range:Math.max(...values)-Math.min(...values),sigma:Math.sqrt(values.reduce((s,v)=>s+(v-avg)**2,0)/values.length)}
-}
-// One-dimensional k-means separates shallow and deep deviations relative to target level.
-function classify(arr,zone){
- const cells=zoneCells(zone),values=cells.map(i=>Math.abs(arr[i]));
- let centers=[1,8,20],labels=[];
- for(let n=0;n<12;n++){
-  const groups=[[],[],[]];labels=values.map(x=>{const d=centers.map(c=>Math.abs(c-x));let j=d.indexOf(Math.min(...d));groups[j].push(x);return j});
-  centers=groups.map((g,j)=>g.length?g.reduce((s,v)=>s+v,0)/g.length:centers[j])
- }
- const index=new Map(cells.map((id,i)=>[id,labels[i]]));
- return {index,severe:labels.filter(x=>x===2).length*cellArea,limit:centers[2]}
-}
 const session={mode:'3D',angle:-.46,tilt:.52,frozen:false,cam:0,selected:0,swipe:50,dialog:'',scene:'',resume:false,inputs:null};
-Object.assign(job,{smart:true,tol:5,autoRepair:true,multi:20,stage:'ready',scan:0,pass:0,extra:0,passAt:0,energy:0,field:demoSurface.slice(),route:null,repairs:[],alerts:[],why:'',stamp:''});
-// Sample the 0.5 m task map on the trained 6.25 cm directed grid.
+Object.assign(job,{smart:true,tol:5,autoRepair:true,multi:20,stage:'ready',scan:0,pass:0,extra:0,passAt:0,energy:0,field:blank(),route:null,repairs:[],alerts:[],why:'',stamp:''});
+function resetJob(){initLocal();job.autoSpeed=0;
+ Object.assign(job,{phase:'idle',stage:'ready',time:0,field:blank(),scan:0,pass:0,extra:0,passAt:0,energy:0,route:null,repairs:[],alerts:[],why:'',stamp:'',run:false});
+}
+// The only terrain sensor available to the task is a 1.5 m local footprint.
+// Route geometry lives in a preset work rectangle, not a measured global map.
 const terrainDriver=window.Nivra?.driver();
-job.predictive=true;
-function readTask(x,y){
- const [ox,oy,n,m]=job.bounds;
- const a=Math.max(ox,Math.min(ox+n-1,2*x-.5)),b=Math.max(oy,Math.min(oy+m-1,2*y-.5));
- const i=Math.floor(a),j=Math.floor(b),u=a-i,v=b-j;
- const sample=row=>job.field[row*48+i]*(1-u)+job.field[row*48+Math.min(ox+n-1,i+1)]*u;
- return (1-v)*sample(j)+v*sample(Math.min(oy+m-1,j+1))
-}
-function routeUtility(p,reverse){
- if(!job.predictive||!terrainDriver||!job.smart)return 0;
- let sum=0;
- for(let k=0;k<18;k++){
-  const fraction=(k+.5)/18;
-  const [x,y,a]=locateRoute(p.points,reverse?1-fraction:fraction);
-  const patch=Nivra.observe(readTask,x*24,y*12,a+(reverse?Math.PI:0));
-  const pick=Nivra.decide(patch);
-  if(pick)sum+=Math.tanh(pick.gain)*(1-fraction)
- }
- return sum/9
-}
-function motionStep(dt,p,repair){
- const limit=repair?.28:p.speed;
- let remaining=dt*job.multi;
- while(remaining>1e-8){
-  const [x,y,a]=robotPosition();
-  const action=job.predictive?terrainDriver?.step(readTask,x*24,y*12,a):null;
-  const ratio=action?.ratio||1,speed=limit*ratio;
-  const left=repair?job.repairSeconds*(1-job.passAt):p.seconds-job.time;
-  if(left<1e-8)break;
-  const base=Math.min(remaining*ratio,left,.22/limit),spent=base/ratio;
-  job.autoSpeed=speed;job.autoDepth=action?.depth;
-  if(action)job.inferences=action.count;
-  remaining-=spent;
-  if(repair){
-   job.extra+=spent;job.passAt=clamp(job.passAt+base/job.repairSeconds);
-   while(job.cursor<job.repairIds.length&&job.repairTrack[job.cursor+1][2]<=job.passAt+1e-8){
-    const id=job.repairIds[job.cursor++];job.field[id]=round2(job.field[id]*.32)
-   }
-  }else{
-   job.time=Math.min(p.seconds,job.time+base);job.extra+=spent-base;surfaceUpdate(progressR())
-  }
-  robot.distance+=speed*spent;robot.t+=spent;robot.heading=(90+robotPosition()[2]*180/Math.PI+360)%360;
-  const amps=.52+speed*400*.029,wh=(24.6-.07*amps)*amps*spent/3600;
-  job.energy+=wh;robot.used+=wh/504*100;
-  if(robot.used>=71){raiseFault(2);return false}
- }
- return true
-}
-function modelLine(){
- if(!job.predictive||!terrainDriver)return '固定速度';
- const driving=job.run&&['work','repair'].includes(job.stage);
- return 'Nivra 1.0 · '+(driving&&job.autoSpeed?'预测调速 '+job.autoSpeed.toFixed(2)+' m/s':job.run?'地形评估':'预测调速')
-}
-
-function resetJob(){
- terrainDriver?.reset();job.inferences=0;job.autoSpeed=0;job.autoDepth=null;job.bounds=zoneRect(job.zone);
- Object.assign(job,{phase:'idle',stage:'ready',time:0,field:demoSurface.slice(),scan:0,pass:0,extra:0,passAt:0,energy:0,route:null,repairs:[],alerts:[],why:'',stamp:'',run:false});
+job.predictive=!!window.Nivra?.enabled;
+window.addEventListener('drivechange',()=>{job.predictive=Nivra.enabled});
+const sensorRadius=1.5;
+function blank(){return Array(1152).fill(null)}
+function initLocal(){
+ job.bounds=zoneRect(job.zone);job.field=blank();job.before=blank();job.verified=blank();
+ job.observed=0;job.drives=[];job.inferences=0;job.odom={x:0,y:0,yaw:0};
+ job.trail=[];job.poseOrigin=null;
+ terrainDriver?.reset()
 }
 function bestRoute(){
- const cls=classify(job.field,job.zone),[ox,oy,w,h]=zoneRect(job.zone);
- let opts=[];
- for(const vertical of [false,true])for(const reverse of [false,true]){
-  const p=plan(vertical),ids=zoneCells(job.zone);
-  let weighted=0,total=0;
-  for(const id of ids){
-   const x=((id%48)-ox+.5)/w,y=(Math.floor(id/48)-oy+.5)/h;
-   const weight=[.05,.45,3][cls.index.get(id)];
-   let order=vertical?x:y;
-   weighted+=(reverse?1-order:order)*weight;total+=weight
-  }
-  opts.push({score:p.seconds*(1+.34*weighted/total-.08*routeUtility(p,reverse)),vertical,reverse,p})
- }
- const choice=opts.sort((a,b)=>a.score-b.score)[0];
- if(job.smart){job.vertical=choice.vertical;job.route=choice.reverse?choice.p.points.reverse().map(([x,y,t])=>[x,y,1-t]):choice.p.points}
- else job.route=plan().points;
- job.why=(job.smart?'智能选线':'手选路线')+' · '+(job.vertical?'纵向':'横向')+'往返 · 高偏差区 '+cls.severe.toFixed(1)+' m²';
+ if(job.smart)job.vertical=plan(true).seconds<plan(false).seconds;
+ job.route=plan().points;
+ job.why='预设边界 · 车载建图';
  const track=job.route;
  job.order=zoneCells(job.zone).map(id=>{
   let x=(id%48+.5)/48,y=(Math.floor(id/48)+.5)/24,nearest=Infinity,at=0;
@@ -469,22 +396,122 @@ function bestRoute(){
    if(dist<nearest){nearest=dist;at=f+(g-f)*clamp(job.vertical?(y-b)/(e-b):(x-a)/(d-a))}
   }
   return [id,at]
- }).sort((a,b)=>a[1]-b[1]);job.cursor=0
+ }).sort((a,b)=>a[1]-b[1]);job.cursor=0;
+ const [x,y,theta]=locateRoute(track,0);job.poseOrigin=[x*24,y*12];
+ job.odom.yaw=theta;job.trail=[[x,y]];robot.heading=(theta*180/Math.PI+360)%360;
+ senseFootprint(x*24,y*12);
+}
+function senseFootprint(x,y){
+ const [l,t,w,h]=job.bounds;
+ for(let j=Math.max(t,Math.floor(y*2)-3);j<Math.min(t+h,Math.ceil(y*2)+3);j++)
+ for(let i=Math.max(l,Math.floor(x*2)-3);i<Math.min(l+w,Math.ceil(x*2)+3);i++){
+  if(Math.hypot((i+.5)/2-x,(j+.5)/2-y)>sensorRadius)continue;
+  const k=j*48+i;
+  if(job.before[k]===null){
+   job.before[k]=demoSurface[k];job.field[k]=job.before[k];job.observed++
+  }
+ }
+}
+// Ideal simulated wheel increments + IMU heading in the starting frame.
+// Split segments at bends so that turning never teleports the estimated pose.
+function advanceLocal(path,from,to){
+ let [x,y,,i]=locateRoute(path,from);
+ while(i+1<path.length&&from<to){
+  const [ax,ay,ta]=path[i],[bx,by,tb]=path[i+1];
+  const f=Math.min(to,tb),ratio=(f-ta)/(tb-ta||1);
+  const u=ax+(bx-ax)*ratio,v=ay+(by-ay)*ratio;
+  const dx=(u-x)*24,dy=(v-y)*12,ds=Math.hypot(dx,dy);
+  if(ds>1e-9){
+   const heading=Math.atan2(dy,dx);
+   job.odom.x+=ds*Math.cos(heading);job.odom.y+=ds*Math.sin(heading);job.odom.yaw=heading;
+   const [mx,my]=localPose();
+   senseFootprint(mx,my);
+   job.trail.push([mx/24,my/12])
+  }
+  from=f;x=u;y=v;i++
+ }
+}
+function localPose(){
+ return [job.poseOrigin[0]+job.odom.x,job.poseOrigin[1]+job.odom.y,job.odom.yaw]
+}
+function robotPosition(){
+ if(!job.poseOrigin)return locateRoute(plan().points,0);
+ const [x,y,a]=localPose();return [x/24,y/12,a]
+}
+function readTask(x,y){
+ const [ox,oy,n,m]=job.bounds;
+ const a=Math.max(ox,Math.min(ox+n-1,2*x-.5)),b=Math.max(oy,Math.min(oy+m-1,2*y-.5));
+ const i=Math.floor(a),j=Math.floor(b),u=a-i,v=b-j;
+ const sample=row=>{
+  let p=job.field[row*48+i],q=job.field[row*48+Math.min(ox+n-1,i+1)];
+  return p===null||q===null?NaN:p*(1-u)+q*u
+ };
+ return (1-v)*sample(j)+v*sample(Math.min(oy+m-1,j+1))
 }
 function surfaceUpdate(to){
  while(job.cursor<job.order.length&&job.order[job.cursor][1]<=to){
-  const id=job.order[job.cursor++][0];job.field[id]=round2(demoSurface[id]*(job.fine?.16:.27))
+  const id=job.order[job.cursor++][0];
+  if(job.field[id]===null)continue;
+  job.field[id]=round2(job.field[id]*(job.fine?.16:.27));
+  job.verified[id]=job.field[id]
  }
 }
+function locationText(){
+ const {x,y}=job.odom;
+ return '相对起点　X '+x.toFixed(1)+'　Y '+y.toFixed(1)+' m'
+}
+function modelLine(){
+ if(!job.predictive||!terrainDriver)return '固定速度';
+ const driving=job.run&&['work','repair'].includes(job.stage);
+ return Nivra.name+' · '+(driving&&job.autoSpeed?job.autoSpeed.toFixed(2)+' m/s':'预测调速')
+}
+function assess(arr,z,tol){
+ const all=zoneCells(z),cells=all.filter(i=>Number.isFinite(arr[i])),values=cells.map(i=>arr[i]);
+ const count=values.length,avg=values.reduce((s,v)=>s+v,0)/(count||1);
+ const fail=cells.filter(i=>Math.abs(arr[i])>tol);
+ return {count,total:all.length,ok:count?1-fail.length/count:0,bad:fail.length*cellArea,fail,range:count?Math.max(...values)-Math.min(...values):0,sigma:Math.sqrt(values.reduce((s,v)=>s+(v-avg)**2,0)/(count||1))}
+}
+function showPosition(){
+ const coord=$('#localXY');if(coord)coord.textContent=job.poseOrigin?locationText():'起点为原点 · 灰色未观测';
+ const known=$('#localArea');if(known)known.textContent='已观测 '+(job.observed*.25).toFixed(1)+' m²';
+}
+initLocal()
+
+function motionStep(dt,p,repair){
+ const limit=repair?.28:p.speed;
+ let remaining=dt*job.multi;
+ while(remaining>1e-8){
+  const [x,y,a]=robotPosition(),from=repair?job.passAt:progressR();
+  const action=job.predictive?terrainDriver?.step(readTask,x*24,y*12,a):null;
+  const ratio=action?.ratio||1,speed=limit*ratio;
+  const left=repair?job.repairSeconds*(1-job.passAt):p.seconds-job.time;
+  if(left<1e-8)break;
+  const base=Math.min(remaining*ratio,left,.22/limit),spent=base/ratio;
+  job.autoSpeed=speed;job.autoDepth=action?.depth;
+  if(action)job.inferences=action.count;
+  const mode=action?Nivra.name:'固定速度';if(!job.drives.includes(mode))job.drives.push(mode);
+  remaining-=spent;
+  if(repair){
+   job.extra+=spent;job.passAt=clamp(job.passAt+base/job.repairSeconds);
+   advanceLocal(job.repairTrack,from,job.passAt);
+   while(job.cursor<job.repairIds.length&&job.repairTrack[job.cursor+1][2]<=job.passAt+1e-8){
+    const id=job.repairIds[job.cursor++];job.field[id]=round2(job.field[id]*.32);job.verified[id]=job.field[id]
+   }
+  }else{
+   job.time=Math.min(p.seconds,job.time+base);job.extra+=spent-base;advanceLocal(job.route,from,progressR());surfaceUpdate(progressR())
+  }
+  robot.distance+=speed*spent;robot.t+=spent;robot.heading=(robotPosition()[2]*180/Math.PI+360)%360;
+  const amps=.52+speed*400*.029,wh=(24.6-.07*amps)*amps*spent/3600;
+  job.energy+=wh;robot.used+=wh/504*100;
+  if(robot.used>=71){raiseFault(2);return false}
+ }
+ return true
+}
+
 function locateRoute(pts,ratio){
  let i=0;while(i<pts.length-2&&pts[i+1][2]<=ratio)i++;
  const [x,y,a]=pts[i],[u,v,b]=pts[i+1],f=clamp((ratio-a)/(b-a||1));
  return [x+(u-x)*f,y+(v-y)*f,Math.atan2(v-y,u-x),i]
-}
-function robotPosition(){
- if(job.stage==='repair')return locateRoute(job.repairTrack,job.passAt);
- if(job.pass&&job.repairTrack)return locateRoute(job.repairTrack,1);
- return locateRoute(job.route||plan().points,progressR())
 }
 function arrangeRepair(){
  const ids=assess(job.field,job.zone,job.tol).fail;
@@ -504,11 +531,11 @@ function arrangeRepair(){
  job.repairs.push(indexes.length);job.pass++;job.passAt=0;job.cursor=0;job.stage='repair';return true
 }
 function scanJob(){
- resetJob();job.stamp=new Date().toLocaleString('zh-CN',{hour12:false});job.run=true;job.stage='scan';job.phase='running';
+ resetJob();bestRoute();job.stamp=new Date().toLocaleString('zh-CN',{hour12:false});job.run=true;job.stage='work';job.phase='running';
 }
 function stageName(){
- if(job.stage==='scan')return '扫描建图';
- if(job.stage==='check')return '复扫验收';
+ 
+ if(job.stage==='check')return '核对记录';
  if(job.stage==='repair')return '精准补平';
  if(job.stage==='review')return '待补平';
  return '自动平粮'
@@ -516,15 +543,11 @@ function stageName(){
 function taskTime(){return job.time+job.extra}
 function jobTick(dt){
  if(!job.run||robot.locked)return;
- if(job.stage==='scan'||job.stage==='check'){
-  job.scan=Math.min(1,job.scan+dt/2.6);
-  if(job.scan<1)return;
-  job.scan=0;
-  if(job.stage==='scan'){bestRoute();job.stage='work';robotRender();return}
-  let result=assess(job.field,job.zone,job.tol);
+ if(job.stage==='check'){
+  let result=assess(job.verified,job.zone,job.tol);if(result.count<result.total){jobFinished(false);return}
   if(result.ok<.98&&job.pass<3){
    if(!job.autoRepair){jobStop();job.stage='review';robot.tab=0;robotRender();toast('检测到超差区域，请确认补平');return}
-   arrangeRepair();robotRender();toast('复扫未达标，自动补平 '+result.bad.toFixed(2)+' m²');return
+   arrangeRepair();robotRender();toast('沿途测量未达标，自动补平 '+result.bad.toFixed(2)+' m²');return
   }
   jobFinished(true);return
  }
@@ -535,13 +558,9 @@ function jobTick(dt){
  }
 }
 function snapshotJob(done){
- return {id:'R3-'+Date.now().toString().slice(-8),model:job.inferences?Nivra.name:null,decisions:job.inferences,multi:job.multi,type:taskName(),zone:zoneName(),z:job.zone,level:jobLabel(),direction:job.vertical?'纵向':'横向',time:taskTime(),area:jobArea()*progressR(),done,progress:progressR(),stamp:new Date().toLocaleString('zh-CN',{hour12:false}),start:job.stamp,tol:job.tol,field:job.field.slice(),energy:job.energy,pass:job.pass,alerts:job.alerts.slice(),why:job.why}
+ return {id:'R3-'+Date.now().toString().slice(-8),model:job.drives.join(" / "),decisions:job.inferences,multi:job.multi,type:taskName(),zone:zoneName(),z:job.zone,level:jobLabel(),direction:job.vertical?'纵向':'横向',time:taskTime(),area:job.verified.filter(Number.isFinite).length*.25,done,progress:progressR(),stamp:new Date().toLocaleString('zh-CN',{hour12:false}),start:job.stamp,tol:job.tol,field:job.verified.slice(),before:job.before.map((v,i)=>job.verified[i]===null?null:v),observed:job.observed,energy:job.energy,pass:job.pass,alerts:job.alerts.slice(),why:job.why}
 }
-function exampleJob(){
- let f=demoSurface.map(z=>round2(z*.27));f=f.map(z=>Math.abs(z)>5?round2(z*.32):z);
- return {id:'R3-DEMO',type:'自动平粮',zone:'全部区域',z:-1,level:'标准',direction:'横向',time:1050,area:288,done:true,progress:1,stamp:'演示样例',start:'预置样本',tol:5,field:f,energy:37.8,pass:1,alerts:[],why:'示例 · 横向往返'}
-}
-function outcome(r){return !r.done?'提前结束':assess(r.field,r.z,r.tol).ok>=.98?'验收达标':'需复核'}
+function outcome(r){return !r.done||assess(r.field,r.z,r.tol).count!==zoneCells(r.z).length?'提前结束':assess(r.field,r.z,r.tol).ok>=.98?'验收达标':'需复核'}
 function saveLocal(){
  try{localStorage.setItem('r3_tasks_v3',JSON.stringify({records:job.records.slice(0,30),rates,log:guard.log.slice(0,30),hours:robot.t,service:guard.service,dist:robot.distance}))}
  catch(e){toast('存储空间不足，记录仅保留在本次运行')}
@@ -558,6 +577,7 @@ function restoreLocal(){
 
 const spectrumR=[[31,83,169],[36,163,205],[46,205,150],[245,207,84],[243,109,61]];
 function shadeR(z,light=1){
+ if(!Number.isFinite(z))return '#42576e';
  const t=clamp(.5+z/55)*3.999,i=Math.floor(t),q=t-i;
  return 'rgb('+spectrumR[i].map((v,j)=>Math.round(light*(v+(spectrumR[i+1][j]-v)*q))).join(',')+')'
 }
@@ -573,7 +593,7 @@ function watchPage(){
  return '<div class="robTitle"><h1>实时监控</h1>'+statusR()+'</div><div class="taskModes">'+['3D','轨迹','视频'].map((k,i)=>btn(['三维粮面','作业轨迹','模拟视频'][i],'watch'+i,session.mode===k?'selected':'')).join('')+'</div>'+
  '<section class="routeR monitorR"><div class="mapHeader"><span>'+ic('ScanLine')+zoneName()+'</span><small id="phaseR"></small></div>'+
  (session.mode==='视频'?'<div class="mediaR"><canvas id="feedR" width="680" height="440"></canvas><span>合成画面 · 非实拍</span></div><div class="line">'+btn(session.frozen?'播放':'定格','freezeR','',session.frozen?'Play':'Pause')+btn(session.cam?'机头视角':'跟随视角','cameraR','','Camera')+'<span class="grow"></span>'+btn('截帧','captureR','','Download')+'</div>':
- '<div class="canvasR"><canvas id="'+(session.mode==='3D'?'surfaceR':'workMap')+'"></canvas></div><div class="mapFoot"><span>低</span><div class="ramp"></div>高<span class="grow"></span>'+(session.mode==='3D'?'拖动旋转 · 双击复位':'实线已走 · 虚线规划')+'</div>')+'</section>'+
+ '<div class="canvasR"><canvas id="'+(session.mode==='3D'?'surfaceR':'workMap')+'"></canvas></div><div class="mapFoot"><span>低</span><div class="ramp"></div>高<span class="grow"></span>'+(session.mode==='3D'?'拖动旋转 · 双击复位':'灰色未观测 · 虚线规划')+'</div>')+'</section>'+
  '<div class="rCard taskCard"><div class="readR"><div><small>高差</small><strong id="heightR"></strong></div><div><small>达标率</small><strong id="rateR"></strong></div><div><small>超差面积</small><strong id="badR"></strong></div></div><p class="smallprint" id="watchHint"></p></div>'+
  (job.run?'<div class="jobActions">'+btn('暂停作业','pause','primary','Pause')+btn('模拟急停','rStop','stopR','OctagonX')+'</div>':btn('返回作业台','rTab0','primary startR','Route'))
 }
@@ -608,16 +628,13 @@ function paintSurface(el){
   line(proj(-N/2,(i/8-.5)*M,-24),proj(N/2,(i/8-.5)*M,-24),'#7abbe941')
  }
  for(let {x,y,px,py,id,z} of cells){
-  if(x===N-1||y===M-1)continue;
+  if(x===N-1||y===M-1||![0,1,48,49].every(k=>Number.isFinite(job.field[id+k])))continue;
   const P=[[0,0,0],[1,0,1],[1,1,49],[0,1,48]].map(([a,b,j])=>proj(px+a,py+b,job.field[id+j]));
   c.beginPath();P.forEach(p=>c.lineTo(...p));c.closePath();
   c.fillStyle=shadeR(z,Math.max(.6,Math.min(1.19,1+(job.field[id+48]-z)*.061)));
   c.fill();c.lineWidth=.5;c.strokeStyle='#a7e5ee91';c.stroke()
  }
- if(['scan','check'].includes(job.stage)){
-  const X=(job.scan-.5)*N;line(proj(X,-M/2,34),proj(X,M/2,34),'white');
-  c.globalAlpha=.24;c.beginPath();for(let [y,z] of [[-M/2,-25],[M/2,-25],[M/2,34],[-M/2,34]])c.lineTo(...proj(X,y,z));c.closePath();c.fillStyle='#4dffef';c.fill();c.globalAlpha=1
- }
+ if(!job.poseOrigin){c.fillStyle='#d7ecff';c.textAlign='center';c.font='14px sans-serif';c.fillText('等待车载测量',w/2,h/2)}else{const [x,y]=localPose(); const [cx,cy]=proj(x*2-ox-N/2,y*2-oy-M/2,readTask(x,y)||0);c.beginPath();c.arc(cx,cy,5,0,7);c.fillStyle='#1b6afa';c.fill();c.strokeStyle='white';c.lineWidth=2;c.stroke()}
 }
 function renderFeed(){
  if(!videoSource||session.frozen)return;
@@ -632,7 +649,7 @@ function renderFeed(){
    const side=(j-34)*.11/scale,L=d*.19-cam;
    let xx=47*u+Math.cos(angle)*L-Math.sin(angle)*side,yy=23*v+Math.sin(angle)*L+Math.cos(angle)*side;
    const index=Math.round(clamp(yy/23)*23)*48+Math.round(clamp(xx/47)*47);
-   let z=job.field[index],dy=y-z*scale*1.05,light=47+z*.3+4*Math.sin(xx*.73+yy*.38)+scale*13;
+   let z=job.field[index]??0,dy=y-z*scale*1.05,light=47+z*.3+4*Math.sin(xx*.73+yy*.38)+scale*13;
    c.fillStyle='hsl(38 55% '+light+'%)';c.fillRect(j*10,dy-4,11,scale*32+14);
    c.fillStyle='#ffe6a390';let f=Math.sin(71*xx+yy*23)*209;c.fillRect(j*10+5+4*Math.cos(f),dy+Math.sin(f)*scale*7,1+scale*4,1+scale)
   }
@@ -652,7 +669,8 @@ function refreshWatch(){
  if(!$('#phaseR'))return;
  const a=assess(job.field,job.zone,job.tol);
  $('#phaseR').textContent=stageR();$('#heightR').textContent=a.range.toFixed(1)+' cm';$('#rateR').textContent=pct(a.ok);$('#badR').textContent=a.bad.toFixed(2)+' m²';
- $('#watchHint').textContent=modelLine()+'　·　容差 ±'+job.tol+' cm';
+ $('#watchHint').textContent=modelLine()+' · 已观测 '+(a.count*.25).toFixed(1)+' m² · 仅统计已观测区域';
+ if(!a.count)for(const id of ['#heightR','#rateR','#badR'])$(id).textContent='—';
  if($('#surfaceR'))paintSurface($('#surfaceR'));
  renderFeed()
 }
@@ -772,11 +790,10 @@ function panelR(title,body){
 function prefsR(){
  panelR('作业偏好','<div class="taskModes">'+btn('标准','standard',job.fine?'':'selected')+btn('精细','fine',job.fine?'selected':'')+'</div>'+
  '<div class="taskModes">'+['智能选线','横向往返','纵向往返'].map((s,i)=>btn(s,['smartRoute','horizontal','vertical'][i],i===(job.smart?0:job.vertical?2:1)?'selected':'')).join('')+'</div>'+
- (terrainDriver?'<label class="checkR"><input id="predictR" type="checkbox" '+(job.predictive?'checked':'')+'>预测调速 · Nivra 1.0</label><p>根据前方粮面预测推粮效果，在设定速度内自动调整。智能选线还会比较四条路线。</p>':'<p>模型未加载，按预设速度行驶。</p>')+
+ '<p>按预设边界安排往返路径，沿途采集车载观测。可在页面顶部切换行驶模型。</p>'+
  '<div class="line"><b>验收容差</b><span class="grow"></span><strong id="tolLabel">±'+job.tol+' cm</strong></div><input aria-label="验收容差" id="tolR" type="range" min="1" max="10" value="'+job.tol+'">'+
  '<label class="checkR"><input id="repairR" type="checkbox" '+(job.autoRepair?'checked':'')+'>达标率低于 98% 时自动补平，最多三轮</label>'+
  '<div class="line"><b>演示倍速</b><span class="grow"></span><select aria-label="演示倍速" id="multiR">'+[1,10,20,50,100].map(n=>'<option '+(job.multi===n?'selected':'')+' value="'+n+'">'+n+' ×</option>').join('')+'</select></div>'+btn('完成','applyPrefs','primary startR','Check'));
- if($('#predictR'))$('#predictR').onchange=e=>job.predictive=e.target.checked;
  $('#tolR').oninput=e=>{$('#tolLabel').textContent='±'+e.target.value+' cm';job.tol=+e.target.value};
  $('#repairR').onchange=e=>job.autoRepair=e.target.checked;$('#multiR').onchange=e=>job.multi=+e.target.value
 }
@@ -785,7 +802,7 @@ function budget(r,v=rates){
  return {labor,cost,net,annual,years:annual>0?(v.price/annual).toFixed(2)+' 年':'无正收益'}
 }
 const yuan=n=>(n<0?'-':'')+'¥'+Math.abs(n).toFixed(2);
-const currentReport=()=>job.records[session.selected]||exampleJob();
+const currentReport=()=>job.records[session.selected];
 function savings(r,v){
  const m=budget(r,v);
  return '<div class="line"><small>人工基准 '+yuan(m.labor)+'</small><span class="grow"></span><small>机器作业 '+yuan(m.cost)+'</small></div><div class="line"><strong>单次预计节省 '+yuan(m.net)+'</strong></div><p>按同等面积与用时，年净节省 '+yuan(m.annual)+'，静态回本期 '+m.years+'。</p>'
@@ -802,16 +819,18 @@ function openCosts(){
  all('[data-rate]').forEach(el=>el.oninput=calc);calc()
 }
 function metricsR(r){
- const before=assess(demoSurface,r.z,r.tol),after=assess(r.field,r.z,r.tol);
+ const before=assess(r.before||demoSurface,r.z,r.tol),after=assess(r.field,r.z,r.tol);
+ if(!after.count)return ['达标率','最大高差','高度标准差','超差面积'].map(k=>[k,'—','—']);
  return [['达标率',pct(before.ok),pct(after.ok)],['最大高差',before.range.toFixed(1)+' cm',after.range.toFixed(1)+' cm'],['高度标准差',before.sigma.toFixed(2)+' cm',after.sigma.toFixed(2)+' cm'],['超差面积',before.bad.toFixed(2)+' m²',after.bad.toFixed(2)+' m²']]
 }
 function robotHistory(){
+ if(!job.records.length)return '<div class="robTitle"><h1>作业报告</h1></div><div class="rCard"><h2>暂无已完成的测量</h2><p>作业结束后，可在这里对比沿途测得的粮面变化。未核验区域不计入达标率。</p></div>'+btn('返回作业台','rTab0','primary startR','Route');
  const r=currentReport(),m=budget(r),complete=outcome(r)==='验收达标',valid=job.records.filter(t=>outcome(t)==='验收达标');
  return '<div class="robTitle"><h1>作业报告</h1>'+btn('导出 PDF','pdfR','link','Download')+'</div>'+
  '<article class="rCard reportR"><div class="line"><b>'+escapeR(r.id)+'</b><span class="grow"></span><span class="badge '+(complete?'green':'orange')+'">'+outcome(r)+'</span></div>'+
- '<p>'+escapeR(r.zone)+' · '+r.area.toFixed(1)+' m² · '+minutesR(r.time)+' · 补平 '+r.pass+' 轮</p>'+
+ '<p>'+escapeR(r.zone)+' · '+r.area.toFixed(1)+' m² · '+minutesR(r.time)+' · 补平 '+r.pass+' 轮</p><p>核验面积 '+(assess(r.field,r.z,r.tol).count*.25).toFixed(2)+' m² · 仅统计已核验区域</p>'+
  '<div class="compareR"><canvas id="compareR"></canvas><span>作业前</span><span>作业后</span><div id="cutR"><i>‹ ›</i></div><input id="swipeR" aria-label="拖动对比作业前后" type="range" min="0" max="100" value="'+session.swipe+'"></div>'+
- '<div class="compareLegend"><i class="ramp"></i>低 → 高　左右滑动对比</div>'+
+ '<div class="compareLegend"><i class="ramp"></i>低 → 高　滑动对比 · 灰色未核验</div>'+
  '<div class="diffR">'+metricsR(r).map(([key,a,b])=>'<small>'+key+'</small><span>'+a+'</span><b>'+b+'</b>').join('')+'</div>'+
  '<div class="smallprint">容差 ±'+r.tol+' cm · 达标率 ≥ 98% · 模拟数据'+(r.model?' · '+escapeR(r.model):'')+'</div></article>'+
  '<button class="rCard costR" data-a="costR"><div><small>本次预计节省 · '+(r.done?'按作业面积':'按已完成面积')+'</small><strong>'+yuan(m.net)+'</strong></div><span class="grow"></span>成本测算 '+ic('ChevronRight')+'</button>'+
@@ -820,7 +839,7 @@ function robotHistory(){
  (r.alerts.length?'<article class="rCard logR"><h2>任务安全记录</h2>'+r.alerts.map(t=>'<p>'+escapeR(t)+'</p>').join('')+'</article>':'')+btn('返回作业台','rTab0','outline startR','Route')
 }
 function paintCompare(){
- const r=currentReport(),el=$('#compareR'),slider=$('#swipeR'),a=topography(demoSurface,r.z),b=topography(r.field,r.z);
+ const r=currentReport(),el=$('#compareR'),slider=$('#swipeR'),a=topography(r.before||demoSurface,r.z),b=topography(r.field,r.z);
  function draw(){
   const [c,w,h]=prepare(el),x=w*session.swipe/100;
   c.drawImage(b,0,0,w,h);c.save();c.beginPath();c.rect(0,0,x,h);c.clip();c.drawImage(a,0,0,w,h);c.restore();$('#cutR').style.left=session.swipe+'%'
@@ -857,10 +876,10 @@ async function exportPDF(r){
  textR(outcome(r)+'　/　'+r.zone+'　·　'+r.level+'模式　·　'+r.direction+'往返',76,280,36,blue,true);
  textR('演示时间　'+r.start+'  至  '+r.stamp+(r.multi?'　·　模拟驱动 '+r.multi+'×':''),76,337,26,gray);
  textR('平整 '+r.area.toFixed(2)+' m²　　 模拟用时 '+digital(r.time)+'　　 补平 '+r.pass+' 轮　　 能耗 '+r.energy.toFixed(2)+' Wh',76,398);
- for(const [i,arr] of [demoSurface,r.field].entries()){
+ for(const [i,arr] of [r.before||demoSurface,r.field].entries()){
   const x=76+i*560;textR(i?'作业后':'作业前',x,473,29,navy,true);c.drawImage(topography(arr,r.z),x,500,528,264)
  }
- textR('同一色阶，蓝色偏低、绿色接近目标、橙色偏高。每格 0.5 × 0.5 m。',76,816,24,gray);
+ textR('同一色阶，蓝色偏低、绿色接近目标、橙色偏高。灰色未核验，仅统计已作业网格。',76,816,24,gray);
  [['平整质量','作业前','作业后'],...metricsR(r)].forEach((row,i)=>{
   box(76,853+i*74,1088,74,i%2?'#ffffff':'#eef5fe');
   row.forEach((v,j)=>textR(v,[101,499,863][j],902+i*74,28,j===2?blue:navy,i===0||j===2))

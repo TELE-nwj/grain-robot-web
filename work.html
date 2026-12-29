@@ -100,7 +100,18 @@ canvas{display:block;width:100%;height:100%;position:absolute;inset:0}.card canv
 .phone .screen{transform:translate(-50%,-50%) scale(var(--clientScale))}.phone .companion{left:10%;max-width:29%}
 @media(max-width:880px){.phone #outer{display:none}.phone .screen{left:50%;top:50%}}
 @media(max-width:620px){.phone .screen{position:fixed;inset:0;transform:none;width:100%;height:100%;border-radius:0;box-shadow:none}.mini.handheld header{height:48px;flex:none}.mini.handheld nav{height:60px;padding-bottom:env(safe-area-inset-bottom)}.handheld .robotPage{padding:12px;gap:10px}.mini .taskCard .readR strong{font-size:18px}.jobSheet section{padding:16px 15px 22px}.mini .readR small{font-size:11px}.jobSheet .taskModes button{font-size:13px}.handheld .monitorR{min-height:274px}.handheld .taskModes button{font-size:13px}.routeR{min-height:215px}.handheld .jobActions button{font-size:14px}.mini .rCard{padding:13px}.handheld .settingR{gap:4px}.handheld .logR .settingR span{white-space:normal}.handheld .logR .settingR{font-size:12px}.controlR .stick{width:220px;height:220px}.handheld .mediaR{width:100%}.reportR p{font-size:12px}}
-@media(max-width:620px){body.embedded #shell>header{display:none}}</style></head><body><div id="shell"></div><div id="outer"></div><script>if(top!==self)document.body.classList.add("embedded");!function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"function"==typeof define&&define.amd?define(["exports"],e):e((t=t||self).PDFLib={})}(this,(function(t){"use strict";
+@media(max-width:620px){body.embedded #shell>header{display:none}}.mini .headRight{gap:7px}
+.mini #driveMode{max-width:130px;border:1px solid #cddfff;border-radius:9px;color:#153566;background:#eff5ff;padding:7px 4px;font:600 13px system-ui;cursor:pointer}
+body.embedded #driveMode{display:none}
+#pathView{position:static;display:block;width:100%;height:auto;background:#112f50;border-radius:12px}
+#pathSeek{width:100%;accent-color:#235ae9;margin:14px 0 8px}
+.mini .pathStats{justify-content:space-between;margin-top:12px;color:#1c3964;font:600 13px system-ui;font-variant-numeric:tabular-nums}
+.mini .pathLink{width:100%;text-align:left;display:flex;gap:12px;align-items:center;color:#133066}
+.mini .pathLink small{display:block;color:#547092;font-size:12px;margin-top:5px}
+.mini .pathLink>svg{color:#2364e9;flex:none}
+.mini .pathLink>svg:last-child{margin-left:auto}
+@media(max-width:359px){.mini .headRight .demo{font-size:10px}.mini #driveMode{max-width:111px;font-size:12px}.mini .brand{font-size:14px}.mini.handheld header{padding:0 10px}}
+</style></head><body><div id="shell"></div><div id="outer"></div><script>if(top!==self)document.body.classList.add("embedded");!function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"function"==typeof define&&define.amd?define(["exports"],e):e((t=t||self).PDFLib={})}(this,(function(t){"use strict";
 /*! *****************************************************************************
     Copyright (c) Microsoft Corporation. All rights reserved.
     Licensed under the Apache License, Version 2.0 (the "License"); you may not use
@@ -231,6 +242,7 @@ function showSheet(id){
  $('#shell').append(wrap)
 }
 function robotAction(a){
+ if(a==='replayR')return openReplay(currentReport());
  $('#toast')?.classList.remove('show');
  if(watchAction(a)||safetyAction(a)||reportAction(a))return;
  if(a==='rStop'){
@@ -262,12 +274,69 @@ function statJ(k,label,unit=''){return statR(k,label,unit).replace('data-r','dat
 
 const robot={tab:0,mode:0,locked:false,pointer:null,x:0,y:0,limit:.35,heading:0,distance:0,used:0,t:0,temps:[32.4,32.1],trace:Array.from({length:60},()=>[0,0])};
 const robotTabs=['作业台','监控','报告','安全','设备'],robotOrder=[0,4,1,5,2];
-function robotBrand(){return '<div class="brand">'+LOGO+'<div>禾境机器人<small>R3　ROBOTICS</small></div></div>'}
+function robotBrand(){return '<div class="brand">'+LOGO+'<div>禾境机器人<small>R3　/　v2.0</small></div></div>'}
+function mountModel(){
+ const select=$('#driveMode');
+ select.value=Nivra.mode;
+ select.onchange=()=>{
+  const id=select.value;
+  Nivra.choose(id);
+  try{localStorage.setItem('r3-driving-model',id)}catch{}
+ };
+}
+function replayButton(r){
+ if(!r.path?.length)return '';
+ return '<button data-a="replayR" class="rCard pathLink">'+ic('Route',23)+'<span><b>作业轨迹回放</b><small>'+((r.path.length-1)*.5).toFixed(1)+' m　·　重规划 '+Math.max(0,r.plans-1)+' 次　·　边界点 '+r.boundaries+' 个</small></span>'+ic('ChevronRight',16)+'</button>'
+}
+function openReplay(r){
+ $('#toast').classList.remove('show');
+ const last=r.path.length-1;
+ panelR('作业轨迹回放','<canvas id="pathView" width="832" height="464" aria-label="作业行驶路线"></canvas>'+
+ '<div class="line pathStats"><span id="pathMeters"></span><span id="pathPose"></span></div>'+
+ '<input id="pathSeek" aria-label="按行驶里程回放" type="range" min="0" max="'+last+'" value="0">'+
+ '<p>青线为已走路线，橙点为本次观测到的边界与障碍。每步 0.5 m，仅记录走完的网格。</p>'+
+ '<button id="pathPlay" class="primary startR"></button>');
+ const canvas=$('#pathView'),ctx=canvas.getContext('2d'),seek=$('#pathSeek'),play=$('#pathPlay');
+ const X=i=>16+(i%48+.5)*16,Y=i=>40+(Math.floor(i/48)+.5)*16;
+ let running=false,raf=0,prev=0;
+ function draw(){
+  const end=Number(seek.value),pos=r.path[end];
+  ctx.clearRect(0,0,832,464);
+  ctx.fillStyle='#244969';
+  r.before.forEach((z,i)=>{if(Number.isFinite(z))ctx.fillRect(X(i)-7,Y(i)-7,14,14)});
+  ctx.fillStyle='#ffac53';
+  for(const [x,y] of r.walls)ctx.fillRect(419+16*x,235+16*y,10,10);
+  ctx.lineWidth=5;ctx.lineJoin='round';ctx.strokeStyle='#54ead7';ctx.beginPath();
+  for(let i=0;i<=end;i++)ctx.lineTo(X(r.path[i]),Y(r.path[i]));
+  ctx.stroke();
+  ctx.beginPath();ctx.arc(X(pos),Y(pos),10,0,Math.PI*2);ctx.fillStyle='#3476ff';ctx.fill();ctx.strokeStyle='white';ctx.stroke();
+  $('#pathMeters').textContent=(end/2).toFixed(1)+' / '+(last/2).toFixed(1)+' m';
+  $('#pathPose').textContent='X '+((pos%48-24)/2).toFixed(1)+'　Y '+((Math.floor(pos/48)-12)/2).toFixed(1)+' m';
+  play.textContent=!last?'暂无完整步长':running?'暂停回放':end===last?'重新回放':'播放轨迹'
+ }
+ function tick(now){
+  if(!canvas.isConnected||!running)return;
+  const steps=Math.floor((now-prev)/20);
+  if(steps>0){prev+=steps*20;seek.value=Number(seek.value)+steps;if(+seek.value>=last)running=false;draw()}
+  if(running)raf=requestAnimationFrame(tick)
+ }
+ seek.oninput=()=>{running=false;cancelAnimationFrame(raf);draw()};
+ play.disabled=seek.disabled=!last;
+ play.onclick=()=>{
+  cancelAnimationFrame(raf);
+  if(+seek.value===last)seek.value=0;
+  running=!running;draw();prev=performance.now();
+  if(running)raf=requestAnimationFrame(tick)
+ };
+ draw()
+}
+
 function robotShell(){
  document.body.classList.add('phone');
  const shell=$('#shell');shell.className='screen mini handheld';
- shell.innerHTML='<header>'+robotBrand()+'<div class="headRight"><span class="demo"><i></i>离线模拟</span>'+'</div></header><main></main><nav>'+robotTabs.map((x,i)=>btn(x,'rTab'+robotOrder[i],'',['Route','Video','ClipboardCheck','ShieldCheck','Bot'][i])).join('')+'</nav><div id="toast" role="status"></div>';
- $('#outer').innerHTML='<div class="companion">'+robotBrand()+'<h2>平粮作业助手</h2><p>从起点出发，边行驶边测量粮面。<br>作业结束后自动生成验收报告。</p><div class="deviceNote">'+ic('Smartphone')+'机器人作业 · 交互演示</div></div>'
+ shell.innerHTML='<header>'+robotBrand()+'<div class="headRight"><span class="demo"><i></i>模拟</span><select id="driveMode" aria-label="自动行驶模型"><option value="standard">Nivra 1.0</option><option value="lite">Nivra 1.0 Lite</option><option value="fixed">固定速度</option></select>'+'</div></header><main></main><nav>'+robotTabs.map((x,i)=>btn(x,'rTab'+robotOrder[i],'',['Route','Video','ClipboardCheck','ShieldCheck','Bot'][i])).join('')+'</nav><div id="toast" role="status"></div>';
+ mountModel();
+ $('#outer').innerHTML='<div class="companion">'+robotBrand()+'<h2>平粮作业助手</h2><p>从起点出发，边行驶边测量粮面。<br>完成后回放路线，导出验收报告。</p><div class="deviceNote">'+ic('Smartphone')+'机器人作业 · 交互演示</div></div>'
 }
 function robotStop(){
  Object.assign(robot,{x:0,y:0,pointer:null});
@@ -333,7 +402,7 @@ function standbyR(){if(!phone)return;const wasRunning=job.run;jobStop();robotSto
 let lastRobot=performance.now(),lastTrace=0;
 setInterval(()=>{
  const now=performance.now();let dt=Math.min(.25,(now-lastRobot)/1000);lastRobot=now;
- if(!phone||document.hidden)return;guardTick();jobTick(dt);
+ if(!phone||document.hidden||window.frameElement?.hidden)return;guardTick();jobTick(dt);
  const [l,r]=wheels();
  if(!job.run&&(l||r)){
   robot.t+=dt;robot.distance+=Math.abs(l+r)/400*dt;robot.heading=(robot.heading+(l-r)*dt*.65+360)%360;
@@ -564,7 +633,7 @@ function assess(arr,z,tol){
 }
 
 function snapshotJob(done){
- return {id:'R3-'+Date.now().toString().slice(-8),model:job.drives.join(" / "),decisions:job.inferences,multi:job.multi,type:taskName(),zone:zoneName(),z:job.zone,level:jobLabel(),direction:job.smart?'动态规划':job.vertical?'纵向优先':'横向优先',time:taskTime(),area:job.covered*.25,reachable:job.observed,closed:job.closed,plans:job.nav.plans,boundaries:job.nav.wall.size,done,progress:progressR(),stamp:new Date().toLocaleString('zh-CN',{hour12:false}),start:job.stamp,tol:job.tol,field:job.verified.slice(),before:job.before.map((v,i)=>job.verified[i]===null?null:v),observed:job.observed,energy:job.energy,pass:job.pass,alerts:job.alerts.slice(),why:job.why}
+ return {id:'R3-'+Date.now().toString().slice(-8),model:job.drives.join(" / "),decisions:job.inferences,multi:job.multi,type:taskName(),zone:zoneName(),z:job.zone,level:jobLabel(),direction:job.smart?'动态规划':job.vertical?'纵向优先':'横向优先',time:taskTime(),area:job.covered*.25,reachable:job.observed,closed:job.closed,plans:job.nav.plans,boundaries:job.nav.wall.size,path:job.nav.trail.map(([x,y])=>(y+12)*48+x+24),walls:Array.from(job.nav.wall.values(),p=>[p.x,p.y]),done,progress:progressR(),stamp:new Date().toLocaleString('zh-CN',{hour12:false}),start:job.stamp,tol:job.tol,field:job.verified.slice(),before:job.before.map((v,i)=>job.verified[i]===null?null:v),observed:job.observed,energy:job.energy,pass:job.pass,alerts:job.alerts.slice(),why:job.why}
 }
 function outcome(r){return !r.done||r.closed===false||assess(r.field,r.z,r.tol).count!==(r.reachable??zoneCells(r.z).length)?'提前结束':assess(r.field,r.z,r.tol).ok>=.98?'验收达标':'需复核'}
 function saveLocal(){
@@ -839,7 +908,7 @@ function robotHistory(){
  '<div class="compareLegend"><i class="ramp"></i>低 → 高　滑动对比 · 灰色未核验</div>'+
  '<div class="diffR">'+metricsR(r).map(([key,a,b])=>'<small>'+key+'</small><span>'+a+'</span><b>'+b+'</b>').join('')+'</div>'+
  '<div class="smallprint">容差 ±'+r.tol+' cm · 达标率 ≥ 98% · 模拟数据'+(r.model?' · '+escapeR(r.model):'')+'</div></article>'+
- '<button class="rCard costR" data-a="costR"><div><small>本次预计节省 · '+(r.done?'按作业面积':'按已完成面积')+'</small><strong>'+yuan(m.net)+'</strong></div><span class="grow"></span>成本测算 '+ic('ChevronRight')+'</button>'+
+ replayButton(r)+'<button class="rCard costR" data-a="costR"><div><small>本次预计节省 · '+(r.done?'按作业面积':'按已完成面积')+'</small><strong>'+yuan(m.net)+'</strong></div><span class="grow"></span>成本测算 '+ic('ChevronRight')+'</button>'+
  '<article class="rCard logR"><div class="line"><h2>近期任务</h2><span class="grow"></span><small>本地保留 30 条</small></div>'+
  (job.records.length?'<p>达标 '+valid.length+' 次 · 合计预计节省 '+yuan(valid.reduce((a,t)=>a+budget(t).net,0))+'</p>'+job.records.map((t,i)=>rowButton(escapeR(t.type),escapeR(t.stamp)+' · '+outcome(t),'record'+i,i===session.selected?'CircleCheck':'History')).join(''):'<p>当前为预置样例，完成作业后可查看自己的模拟记录。</p>')+'</article>'+
  (r.alerts.length?'<article class="rCard logR"><h2>任务安全记录</h2>'+r.alerts.map(t=>'<p>'+escapeR(t)+'</p>').join('')+'</article>':'')+btn('返回作业台','rTab0','outline startR','Route')
@@ -885,7 +954,7 @@ async function exportPDF(r){
  for(const [i,arr] of [r.before||demoSurface,r.field].entries()){
   const x=76+i*560;textR(i?'作业后':'作业前',x,473,29,navy,true);c.drawImage(topography(arr,r.z),x,500,528,264)
  }
- textR('同一色阶，蓝色偏低、绿色接近目标、橙色偏高。灰色未核验，仅统计已作业网格。',76,816,24,gray);
+ textR('蓝低、绿平、橙高，灰色未核验。'+(r.path?'　行驶 '+((r.path.length-1)/2).toFixed(1)+' m　·　重规划 '+Math.max(0,r.plans-1)+' 次　·　边界点 '+r.boundaries+' 个':''),76,816,24,gray);
  [['平整质量','作业前','作业后'],...metricsR(r)].forEach((row,i)=>{
   box(76,853+i*74,1088,74,i%2?'#ffffff':'#eef5fe');
   row.forEach((v,j)=>textR(v,[101,499,863][j],902+i*74,28,j===2?blue:navy,i===0||j===2))

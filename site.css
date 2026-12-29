@@ -27,3 +27,5 @@ footer{padding:8px var(--side) 22px;gap:18px;font-size:12px}footer span{margin-l
 @media(max-width:900px){.modelSelect{position:static}#variants{top:calc(100% - 3px);right:3vw}#choose{font-size:13px;padding:0 8px;gap:4px;height:34px}.inside #expand{order:1}.inside .brand,.brand{font-size:15px;gap:4px}}
 @media(max-width:450px){#choose svg:first-child{display:none}.inside #expand,.inside #menu{width:33px!important}.brand img{width:27px}.inside .brand img{width:25px}}
 @media(max-width:355px){#choose{font-size:12px}.brand img{display:none}.inside .brand{font-size:14px}}
+
+#app iframe[hidden]{display:none}

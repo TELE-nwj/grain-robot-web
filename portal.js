@@ -10,7 +10,7 @@ function applyModel(id){
  picker.querySelector('b').textContent=item.querySelector('b').textContent;
  picker.setAttribute('aria-label','选择自动行驶模型，当前为'+picker.textContent);
  try{localStorage.setItem('r3-driving-model',chosen)}catch{}
- try{app.firstChild?.contentWindow?.Nivra?.choose(chosen)}catch{}
+ try{activeFrame()?.contentWindow?.Nivra?.choose(chosen)}catch{}
 }
 try{chosen=localStorage.getItem('r3-driving-model')||chosen}catch{}
 applyModel(chosen);
@@ -34,6 +34,8 @@ menu.onclick=()=>toggle(!nav.classList.contains('open'));
 document.addEventListener('click',e=>{if(!menu.contains(e.target))toggle(false)});
 window.addEventListener('blur',()=>toggle(false));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')toggle(false)});
+let workFrame;
+function activeFrame(){return app.querySelector("iframe:not([hidden])")}
 function route(){
  const id=location.hash.slice(1),inside=Object.hasOwn(pages,id);
  toggle(false);document.body.classList.toggle('inside',inside);$('#landing').hidden=inside;app.hidden=!inside;
@@ -41,9 +43,18 @@ function route(){
  document.body.classList.toggle('working',id==='work');
  for(const a of nav.children){if(a.hash==='#'+(inside?id:'home'))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
  document.title=(inside?pages[id]:'R3 平粮机器人')+' · 禾境机器人';
- app.replaceChildren();
+ const previous=activeFrame();
+ if(previous===workFrame&&workFrame){
+  try{workFrame.contentWindow.standbyR()}catch{}
+  workFrame.hidden=true;
+ }else previous?.remove();
  if(inside){
-  const frame=document.createElement('iframe');frame.title=pages[id];frame.src=id+'.html?v=4';frame.allowFullscreen=true;
+  if(id==='work'&&workFrame){
+   workFrame.hidden=false;
+   applyModel(chosen);
+   window.scrollTo(0,0);return
+  }
+  const frame=document.createElement('iframe');if(id==='work')workFrame=frame;frame.title=pages[id];frame.src=id+'.html?v=2.0.0';frame.allowFullscreen=true;
   frame.onload=()=>applyModel(chosen);
   app.appendChild(frame)
  }else {if(document.fullscreenElement)document.exitFullscreen();draw()}
@@ -52,11 +63,11 @@ function route(){
 window.addEventListener('hashchange',route);
 const expand=$('#expand');
 function expandView(){
- if(document.body.requestFullscreen)document.body.requestFullscreen().catch(()=>window.open(app.firstChild.src,'_blank','noopener'));
- else window.open(app.firstChild.src,'_blank','noopener')
+ if(document.body.requestFullscreen)document.body.requestFullscreen().catch(()=>window.open(activeFrame().src,'_blank','noopener'));
+ else window.open(activeFrame().src,'_blank','noopener')
 }
 expand.onclick=expandView;
-if(!document.fullscreenEnabled||matchMedia('(pointer:coarse)').matches){expand.title='单独打开';expand.setAttribute('aria-label',expand.title);expand.onclick=()=>window.open(app.firstChild.src,'_blank','noopener');expand.innerHTML='<svg><use href="#up"/></svg>'}
+if(!document.fullscreenEnabled||matchMedia('(pointer:coarse)').matches){expand.title='单独打开';expand.setAttribute('aria-label',expand.title);expand.onclick=()=>window.open(activeFrame().src,'_blank','noopener');expand.innerHTML='<svg><use href="#up"/></svg>'}
 const spin=$('#spin'),image=$('#model'),images=[image];let index=0,drag=null;
 function preload(){
  if(images.length>1)return;
